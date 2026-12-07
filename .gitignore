@@ -1,0 +1,5 @@
+# Private unencrypted sources and local credentials — NEVER commit to GitHub
+_private_src/
+*.bak
+.DS_Store
+Thumbs.db

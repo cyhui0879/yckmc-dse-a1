@@ -1,0 +1,542 @@
+/**
+ * YCKMC S6 HKDSE P1 Section A(1) Drilling System — Encrypted Dual-Mode Storage & Auth Engine
+ * Uses AES-256-CBC + HMAC-SHA256 + PBKDF2-SHA256 envelope key wrapping.
+ * Zero plaintext questions or passwords exist in public storage or source code.
+ */
+(function () {
+  const LS_USERS = "yckmc_dsea1_enc_users_v2";
+  const LS_ATTEMPTS = "yckmc_dsea1_attempts_v1";
+  const LS_CUSTOM_Q = "yckmc_dsea1_custom_q_v1";
+  const SS_SESSION = "yckmc_dsea1_session_v2"; // sessionStorage only — cleared when tab closes
+  const LS_SB_CONFIG = "yckmc_dsea1_sb_config_v1";
+  const LS_LANG = "yckmc_dsea1_lang_v1";
+
+  const Crypto = window.YCKMC_VaultCrypto;
+
+  function generateReadablePassword(len = 8) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const arr = new Uint8Array(len);
+    window.crypto.getRandomValues(arr);
+    let out = "";
+    for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+    return out;
+  }
+
+  const Store = {
+    sbClient: null,
+    sbConfig: null,
+    users: [],
+    attempts: {},
+    customQuestions: {},
+    vaultCiphertext: null,
+    activeCMK: null, // Uint8Array(64) held only while logged in
+    lang: "zh",
+
+    getSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(LS_SB_CONFIG);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+
+    isCloudMode() {
+      return !!(this.sbClient && this.sbConfig && this.sbConfig.url && this.sbConfig.anonKey);
+    },
+
+    async init() {
+      this.lang = localStorage.getItem(LS_LANG) || "zh";
+      // Load public keyring & encrypted vault in parallel
+      const [krRes, vtRes] = await Promise.all([
+        fetch("data/keyring.json", { cache: "no-store" }),
+        fetch("data/vault.enc.json", { cache: "no-store" })
+      ]);
+      if (!krRes.ok || !vtRes.ok) {
+        throw new Error("Failed to load encrypted vault resources. Please serve over HTTPS or localhost.");
+      }
+      const baseKeyring = await krRes.json();
+      this.vaultCiphertext = await vtRes.json();
+
+      this._loadLocal(baseKeyring);
+
+      const cfg = this.getSupabaseConfig();
+      if (cfg && cfg.url && cfg.anonKey && window.supabase) {
+        try {
+          this.sbConfig = cfg;
+          this.sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+          await this.pullFromCloud();
+        } catch (err) {
+          console.warn("Supabase init fallback to local mode:", err);
+          this.sbClient = null;
+        }
+      }
+    },
+
+    _loadLocal(baseKeyring) {
+      try {
+        const u = localStorage.getItem(LS_USERS);
+        if (u) {
+          const parsed = JSON.parse(u);
+          // Ensure every base keyring account exists if missing
+          const map = new Map(parsed.map((x) => [x.username.toLowerCase(), x]));
+          (baseKeyring || []).forEach((bk) => {
+            if (!map.has(bk.username.toLowerCase())) map.set(bk.username.toLowerCase(), bk);
+          });
+          this.users = Array.from(map.values());
+        } else {
+          this.users = baseKeyring || [];
+          this._saveLocalUsers();
+        }
+      } catch {
+        this.users = baseKeyring || [];
+      }
+      try {
+        const a = localStorage.getItem(LS_ATTEMPTS);
+        this.attempts = a ? JSON.parse(a) : {};
+      } catch {
+        this.attempts = {};
+      }
+      try {
+        const q = localStorage.getItem(LS_CUSTOM_Q);
+        this.customQuestions = q ? JSON.parse(q) : {};
+      } catch {
+        this.customQuestions = {};
+      }
+    },
+
+    _saveLocalUsers() {
+      localStorage.setItem(LS_USERS, JSON.stringify(this.users));
+    },
+    _saveLocalAttempts() {
+      localStorage.setItem(LS_ATTEMPTS, JSON.stringify(this.attempts));
+    },
+    _saveLocalCustomQ() {
+      localStorage.setItem(LS_CUSTOM_Q, JSON.stringify(this.customQuestions));
+    },
+
+    setLang(lang) {
+      this.lang = lang;
+      localStorage.setItem(LS_LANG, lang);
+    },
+
+    async _unlockVaultWithCMK(cmk64) {
+      const decrypted = await Crypto.decryptVault(this.vaultCiphertext, cmk64);
+      window.YCKMC_YEARS = decrypted.years || [];
+      window.YCKMC_TOPICS = decrypted.topics || [];
+      window.YCKMC_QUESTIONS = decrypted.questions || [];
+      this.activeCMK = cmk64;
+    },
+
+    _clearMemoryVault() {
+      this.activeCMK = null;
+      window.YCKMC_YEARS = [];
+      window.YCKMC_TOPICS = [];
+      window.YCKMC_QUESTIONS = [];
+    },
+
+    // --- Cryptographic Login & Session Restore ---
+    async login(username, password) {
+      const uname = (username || "").trim().toLowerCase();
+      const user = this.users.find((u) => u.username.toLowerCase() === uname);
+      if (!user || !user.active) return null;
+
+      const cmk = await Crypto.unwrapCMKForUser(user, password);
+      if (!cmk) return null;
+
+      await this._unlockVaultWithCMK(cmk);
+      sessionStorage.setItem(SS_SESSION, JSON.stringify({
+        username: user.username,
+        cmk: Crypto.bytesToB64(cmk),
+        ts: Date.now()
+      }));
+      return user;
+    },
+
+    async restoreSession() {
+      try {
+        const raw = sessionStorage.getItem(SS_SESSION);
+        if (!raw) return null;
+        const { username, cmk } = JSON.parse(raw);
+        if (!username || !cmk) return null;
+        const user = this.users.find((u) => u.username === username && u.active);
+        if (!user) return null;
+        const cmkBytes = Crypto.b64ToBytes(cmk);
+        await this._unlockVaultWithCMK(cmkBytes);
+        return user;
+      } catch {
+        sessionStorage.removeItem(SS_SESSION);
+        this._clearMemoryVault();
+        return null;
+      }
+    },
+
+    getSessionUser() {
+      try {
+        const raw = sessionStorage.getItem(SS_SESSION);
+        if (!raw) return null;
+        const { username } = JSON.parse(raw);
+        return this.users.find((u) => u.username === username && u.active) || null;
+      } catch {
+        return null;
+      }
+    },
+
+    logout() {
+      sessionStorage.removeItem(SS_SESSION);
+      this._clearMemoryVault();
+    },
+
+    async changePassword(username, oldPwd, newPwd) {
+      const idx = this.users.findIndex((u) => u.username === username);
+      if (idx === -1) return { ok: false, msg: "User not found" };
+      const cmk = await Crypto.unwrapCMKForUser(this.users[idx], oldPwd);
+      if (!cmk) return { ok: false, msg: "Current password incorrect" };
+
+      const iter = this.users[idx].role === "student" ? 60000 : 150000;
+      const wrapped = await Crypto.wrapCMKForUser(username, newPwd, cmk, iter);
+      this.users[idx] = {
+        ...this.users[idx],
+        salt: wrapped.salt,
+        iter: wrapped.iter,
+        wrapped_key: wrapped.wrapped_key,
+        initial_password: "",
+        updated_at: new Date().toISOString()
+      };
+      this._saveLocalUsers();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_users").upsert([this.users[idx]], { onConflict: "username" });
+      }
+      return { ok: true };
+    },
+
+    // --- Supabase Cloud Sync ---
+    async connectSupabase(url, anonKey) {
+      if (!window.supabase) throw new Error("Supabase SDK failed to load (offline?).");
+      const cleanUrl = url.trim().replace(/\/+$/, "");
+      const cleanKey = anonKey.trim();
+      const client = window.supabase.createClient(cleanUrl, cleanKey);
+      const { error } = await client.from("yckmc_users").select("username").limit(1);
+      if (error) throw new Error(error.message || "Unable to query yckmc_users. Please run supabase-schema.sql first.");
+      this.sbConfig = { url: cleanUrl, anonKey: cleanKey };
+      this.sbClient = client;
+      localStorage.setItem(LS_SB_CONFIG, JSON.stringify(this.sbConfig));
+      const { data: existing } = await client.from("yckmc_users").select("username").limit(1);
+      if (!existing || existing.length === 0) {
+        await this.pushLocalToCloud();
+      } else {
+        await this.pullFromCloud();
+      }
+    },
+
+    disconnectSupabase() {
+      this.sbClient = null;
+      this.sbConfig = null;
+      localStorage.removeItem(LS_SB_CONFIG);
+    },
+
+    async pullFromCloud() {
+      if (!this.sbClient) return;
+      const [uRes, aRes, qRes] = await Promise.all([
+        this.sbClient.from("yckmc_users").select("*").order("created_at", { ascending: true }),
+        this.sbClient.from("yckmc_attempts").select("*"),
+        this.sbClient.from("yckmc_custom_questions").select("*")
+      ]);
+      if (uRes.error) throw uRes.error;
+      if (uRes.data && uRes.data.length > 0) {
+        this.users = uRes.data;
+        this._saveLocalUsers();
+      }
+      if (!aRes.error && aRes.data) {
+        const map = {};
+        aRes.data.forEach((row) => { map[row.id] = row; });
+        this.attempts = map;
+        this._saveLocalAttempts();
+      }
+      if (!qRes.error && qRes.data) {
+        const qmap = {};
+        qRes.data.forEach((row) => { qmap[row.id] = row.payload; });
+        this.customQuestions = qmap;
+        this._saveLocalCustomQ();
+      }
+    },
+
+    async pushLocalToCloud() {
+      if (!this.sbClient) throw new Error("Cloud not connected");
+      if (this.users.length) {
+        const { error } = await this.sbClient.from("yckmc_users").upsert(this.users, { onConflict: "username" });
+        if (error) throw error;
+      }
+      const attemptRows = Object.values(this.attempts);
+      if (attemptRows.length) {
+        const { error } = await this.sbClient.from("yckmc_attempts").upsert(attemptRows, { onConflict: "id" });
+        if (error) throw error;
+      }
+      const cqRows = Object.values(this.customQuestions).map((q) => ({
+        id: q.id,
+        year: q.year,
+        qnum: q.qnum,
+        topic_id: q.topicId,
+        marks: q.marks,
+        status: q.status || "custom",
+        payload: q,
+        updated_at: new Date().toISOString()
+      }));
+      if (cqRows.length) {
+        const { error } = await this.sbClient.from("yckmc_custom_questions").upsert(cqRows, { onConflict: "id" });
+        if (error) throw error;
+      }
+    },
+
+    // --- Teacher & Student Account Management ---
+    getTeachers() {
+      return this.users.filter((u) => u.role === "teacher");
+    },
+
+    getStudentsByTeacher(teacherUsername) {
+      return this.users
+        .filter((u) => u.role === "student" && u.teacher_username === teacherUsername)
+        .sort((a, b) => (a.seat_no || 0) - (b.seat_no || 0) || a.username.localeCompare(b.username));
+    },
+
+    getAllStudents() {
+      return this.users
+        .filter((u) => u.role === "student")
+        .sort((a, b) => (a.class_name || "").localeCompare(b.class_name || "") || (a.seat_no || 0) - (b.seat_no || 0));
+    },
+
+    async updateUser(username, patch, newPlainPassword) {
+      const idx = this.users.findIndex((u) => u.username === username);
+      if (idx === -1) return null;
+      let u = { ...this.users[idx], ...patch, updated_at: new Date().toISOString() };
+      if (newPlainPassword && newPlainPassword.trim()) {
+        if (!this.activeCMK) throw new Error("Vault not unlocked");
+        const iter = u.role === "student" ? 60000 : 150000;
+        const wrapped = await Crypto.wrapCMKForUser(u.username, newPlainPassword.trim(), this.activeCMK, iter);
+        u = {
+          ...u,
+          salt: wrapped.salt,
+          iter: wrapped.iter,
+          wrapped_key: wrapped.wrapped_key,
+          initial_password: u.role === "student" ? newPlainPassword.trim() : ""
+        };
+      }
+      this.users[idx] = u;
+      this._saveLocalUsers();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_users").upsert([u], { onConflict: "username" });
+      }
+      return u;
+    },
+
+    async deleteUser(username) {
+      this.users = this.users.filter((u) => u.username !== username);
+      Object.keys(this.attempts).forEach((k) => {
+        if (k.startsWith(username + "::")) delete this.attempts[k];
+      });
+      this._saveLocalUsers();
+      this._saveLocalAttempts();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_users").delete().eq("username", username);
+      }
+    },
+
+    async batchGenerateStudents({ teacherUsername, className, prefix, count, pwdMode, uniformPwd, genMode }) {
+      if (!this.activeCMK) throw new Error("Vault key not unlocked");
+      const cleanPrefix = (prefix || className || "s6").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      const n = Math.max(1, Math.min(60, parseInt(count, 10) || 1));
+      const now = new Date().toISOString();
+
+      let startSeat = 1;
+      if (genMode === "replace") {
+        const toRemove = this.users.filter((u) => u.role === "student" && u.teacher_username === teacherUsername);
+        const removeSet = new Set(toRemove.map((u) => u.username));
+        this.users = this.users.filter((u) => !removeSet.has(u.username));
+        Object.keys(this.attempts).forEach((k) => {
+          const uname = k.split("::")[0];
+          if (removeSet.has(uname)) delete this.attempts[k];
+        });
+        if (this.sbClient && toRemove.length) {
+          await this.sbClient.from("yckmc_users").delete().eq("teacher_username", teacherUsername).eq("role", "student");
+        }
+      } else {
+        const existing = this.getStudentsByTeacher(teacherUsername);
+        startSeat = existing.reduce((mx, s) => Math.max(mx, s.seat_no || 0), 0) + 1;
+      }
+
+      const existingNames = new Set(this.users.map((u) => u.username.toLowerCase()));
+      const created = [];
+      for (let i = 0; i < n; i++) {
+        const seat = startSeat + i;
+        let uname = cleanPrefix + String(seat).padStart(2, "0");
+        let suffix = 1;
+        while (existingNames.has(uname.toLowerCase())) {
+          uname = cleanPrefix + String(seat).padStart(2, "0") + "_" + suffix++;
+        }
+        existingNames.add(uname.toLowerCase());
+        const plainPwd = pwdMode === "uniform" && uniformPwd ? uniformPwd.trim() : generateReadablePassword(8);
+        const wrapped = await Crypto.wrapCMKForUser(uname, plainPwd, this.activeCMK, 60000);
+        const student = {
+          username: uname,
+          role: "student",
+          display_name: `${className} #${String(seat).padStart(2, "0")}`,
+          class_name: className,
+          teacher_username: teacherUsername,
+          seat_no: seat,
+          salt: wrapped.salt,
+          iter: wrapped.iter,
+          wrapped_key: wrapped.wrapped_key,
+          initial_password: plainPwd,
+          active: true,
+          created_at: now,
+          updated_at: now
+        };
+        this.users.push(student);
+        created.push(student);
+      }
+
+      const tIdx = this.users.findIndex((u) => u.username === teacherUsername);
+      if (tIdx !== -1 && className) {
+        this.users[tIdx].class_name = className;
+      }
+
+      this._saveLocalUsers();
+      this._saveLocalAttempts();
+      if (this.sbClient && created.length) {
+        await this.sbClient.from("yckmc_users").upsert(created, { onConflict: "username" });
+        if (tIdx !== -1) {
+          await this.sbClient.from("yckmc_users").upsert([this.users[tIdx]], { onConflict: "username" });
+        }
+      }
+      return created;
+    },
+
+    // --- Questions ---
+    getAllQuestions() {
+      const base = (window.YCKMC_QUESTIONS || []).slice();
+      const map = new Map();
+      base.forEach((q) => map.set(q.id, q));
+      Object.values(this.customQuestions).forEach((cq) => map.set(cq.id, cq));
+      return Array.from(map.values()).sort((a, b) => a.year - b.year || a.qnum - b.qnum);
+    },
+
+    async saveQuestion(qObj, updatedBy) {
+      this.customQuestions[qObj.id] = qObj;
+      this._saveLocalCustomQ();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_custom_questions").upsert([{
+          id: qObj.id,
+          year: qObj.year,
+          qnum: qObj.qnum,
+          topic_id: qObj.topicId,
+          marks: qObj.marks,
+          status: qObj.status || "custom",
+          payload: qObj,
+          updated_by: updatedBy || "",
+          updated_at: new Date().toISOString()
+        }], { onConflict: "id" });
+      }
+    },
+
+    async deleteCustomQuestion(id) {
+      delete this.customQuestions[id];
+      this._saveLocalCustomQ();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_custom_questions").delete().eq("id", id);
+      }
+    },
+
+    // --- Attempts ---
+    getAttempt(username, questionId) {
+      return this.attempts[username + "::" + questionId] || null;
+    },
+
+    getUserAttempts(username) {
+      const prefix = username + "::";
+      return Object.values(this.attempts).filter((a) => a.id.startsWith(prefix));
+    },
+
+    async saveAttempt({ username, question, checkedIndices, studentNote }) {
+      const rubric = question.rubric || [];
+      let earned = 0;
+      checkedIndices.forEach((idx) => {
+        if (rubric[idx]) earned += Number(rubric[idx].pts || 0);
+      });
+      earned = Math.min(question.marks, earned);
+      const record = {
+        id: username + "::" + question.id,
+        username,
+        question_id: question.id,
+        topic_id: question.topicId,
+        year: question.year,
+        earned_marks: earned,
+        full_marks: question.marks,
+        checked_rubric: checkedIndices,
+        student_note: studentNote || "",
+        updated_at: new Date().toISOString()
+      };
+      this.attempts[record.id] = record;
+      this._saveLocalAttempts();
+      if (this.sbClient) {
+        await this.sbClient.from("yckmc_attempts").upsert([record], { onConflict: "id" });
+      }
+      return record;
+    },
+
+    // --- Backup & Class Sync ---
+    exportFullBackup() {
+      return JSON.stringify({
+        app: "YCKMC-DSE-A1",
+        version: 2,
+        exported_at: new Date().toISOString(),
+        users: this.users,
+        attempts: this.attempts,
+        customQuestions: this.customQuestions
+      }, null, 2);
+    },
+
+    async importFullBackup(jsonStr) {
+      const data = JSON.parse(jsonStr);
+      if (data.app !== "YCKMC-DSE-A1") throw new Error("Invalid backup format");
+      if (Array.isArray(data.users)) this.users = data.users;
+      if (data.attempts && typeof data.attempts === "object") this.attempts = data.attempts;
+      if (data.customQuestions && typeof data.customQuestions === "object") this.customQuestions = data.customQuestions;
+      this._saveLocalUsers();
+      this._saveLocalAttempts();
+      this._saveLocalCustomQ();
+      if (this.sbClient) await this.pushLocalToCloud();
+    },
+
+    exportClassSync(teacherUsername) {
+      const students = this.getStudentsByTeacher(teacherUsername);
+      const stuSet = new Set(students.map((s) => s.username));
+      const classAttempts = {};
+      Object.entries(this.attempts).forEach(([k, v]) => {
+        if (stuSet.has(v.username)) classAttempts[k] = v;
+      });
+      return JSON.stringify({
+        app: "YCKMC-DSE-A1-CLASS",
+        teacherUsername,
+        exported_at: new Date().toISOString(),
+        students,
+        attempts: classAttempts
+      }, null, 2);
+    },
+
+    async importClassSync(jsonStr) {
+      const data = JSON.parse(jsonStr);
+      if (data.app !== "YCKMC-DSE-A1-CLASS") throw new Error("Invalid class sync file");
+      const map = new Map(this.users.map((u) => [u.username, u]));
+      (data.students || []).forEach((s) => map.set(s.username, s));
+      this.users = Array.from(map.values());
+      Object.assign(this.attempts, data.attempts || {});
+      this._saveLocalUsers();
+      this._saveLocalAttempts();
+      if (this.sbClient) await this.pushLocalToCloud();
+    },
+
+    generateReadablePassword
+  };
+
+  window.YCKMC_Store = Store;
+})();

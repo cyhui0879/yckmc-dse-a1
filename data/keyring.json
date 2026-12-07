@@ -1,0 +1,116 @@
+[
+    {
+        "username":  "admin",
+        "role":  "admin",
+        "display_name":  "系統管理員 (System Admin)",
+        "class_name":  "ALL",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "KppyWcFuJFQW0UE2kxWNuQ==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "bmyaG9SHDHRDreoyvsZbbg==",
+                            "ct":  "nrd9l9dYox33hEk2ncD17K8w5KEiELtRpxQZzt0/KuauSHDEkyzSq/+YMkti994u1hBjb2pV+PGJy8cdUMA2cXOGHnWlkxPpB1n18h4iEGo=",
+                            "mac":  "EbvdVbcd3V9dvlMMIesCIhPntTX9qCh5rr3QahmtR7I="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    },
+    {
+        "username":  "teacher1",
+        "role":  "teacher",
+        "display_name":  "科任老師 1 (6A)",
+        "class_name":  "6A",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "H++pIR8E1T+1lDabYDXDdQ==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "GdxKti3N3oh9bLOPXcdF7A==",
+                            "ct":  "dEMgH+mpMQQdYmeXu/qSeBUXFQR0ypXMZUVd5B4vLn5z+HZ0O2PeffJ6YK+1RIADyLgR6FJWIwToghJgH/MMwi79hex8rAQZbzFXhtrs7OI=",
+                            "mac":  "JoqaT1s29JskdCXFpKt7UYgPxr1/4dhIck42trBb2Ck="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    },
+    {
+        "username":  "teacher2",
+        "role":  "teacher",
+        "display_name":  "科任老師 2 (6B)",
+        "class_name":  "6B",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "UB+AVaWS5TWoj9pl5rLZog==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "PTc2AwAFMUXVf05iubGu7g==",
+                            "ct":  "P4qlCupVgUBcoD9okpHgsyCiXgK+MTT57mjLpBlxtSd/hERFMZMKsPS9HCZd0gKnx420LoY4tRH8P3kASeYK5KfKZ42ledcEPEmvJ9EoMgw=",
+                            "mac":  "oEV7O44y2o9Phf9CtjQ51uS/r+OvcQaMrnfm0TuZNnY="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    },
+    {
+        "username":  "teacher3",
+        "role":  "teacher",
+        "display_name":  "科任老師 3 (6C)",
+        "class_name":  "6C",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "VINisKFEdYv5kr6G8MtHdA==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "gvn/DKP0fEX+pMiHGsiaDQ==",
+                            "ct":  "FF28JoJCfoobFZEEg6tpXbOqq3okKdISUqtuvYojAh7UFlNg+hs1TA6b7I5hmE3OiKQy4iGTZWLhHPfJ/1aqBoIqRSGc1EHGd9MHZ2MeVmU=",
+                            "mac":  "0ncjRSf108/IHReu7sIg1mnpizvuYVNNmtypIAQFVc8="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    },
+    {
+        "username":  "teacher4",
+        "role":  "teacher",
+        "display_name":  "科任老師 4 (6D)",
+        "class_name":  "6D",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "Oiii+iwqUEbvs58zQJCTaw==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "CHZ7SrJOKvflGJu9GI6pxw==",
+                            "ct":  "G/IpgBgF95DpOGhgliDCyVrgHG1tUxMm1EbujJN2Juu1/RfzG2Z1omrL+uFsUpRk7pjWX0xF/7bJSGA084CoV9LyINJZQMp1oS14I47TWDg=",
+                            "mac":  "6tb6HZj64qOmbe1+w8J3j8zqebpGLd9N2Q+vNcJI2JM="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    },
+    {
+        "username":  "teacher5",
+        "role":  "teacher",
+        "display_name":  "科任老師 5 (6E)",
+        "class_name":  "6E",
+        "teacher_username":  "",
+        "seat_no":  0,
+        "salt":  "kMZUdOYyQ9RpvVImz5ZXxg==",
+        "iter":  150000,
+        "wrapped_key":  {
+                            "iv":  "8OWL2CKqYGuRKS7U6rtawg==",
+                            "ct":  "2Ko8z68h8WfU6Kro4VGrXP3amJHUkJ/S1cWXOmOWZ/sH3Ckx8IXe/4uPDc5oyDCF6DnnC7nzyu1C7j8Uo1jy5tGzwIYIChNFmLV8UjVW/BA=",
+                            "mac":  "l4baRzqw4F02lYyWEWxmIEwfvzXuhSKmUwcQrXGNv9o="
+                        },
+        "initial_password":  "",
+        "active":  true,
+        "created_at":  "2026-12-07T13:50:09Z",
+        "updated_at":  "2026-12-07T13:50:09Z"
+    }
+]
