@@ -74,7 +74,7 @@
     },
 
     _loadLocal(baseKeyring) {
-      const vaultSigKey = "yckmc_dsea1_vault_mac_v2";
+      const vaultSigKey = "yckmc_dsea1_vault_mac_v3";
       const curMac = this.vaultCiphertext ? this.vaultCiphertext.mac : "";
       const prevMac = localStorage.getItem(vaultSigKey) || "";
       const vaultRotated = !!(curMac && prevMac !== curMac);
