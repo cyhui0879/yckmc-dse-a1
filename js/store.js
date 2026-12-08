@@ -77,7 +77,7 @@
       const vaultSigKey = "yckmc_dsea1_vault_mac_v2";
       const curMac = this.vaultCiphertext ? this.vaultCiphertext.mac : "";
       const prevMac = localStorage.getItem(vaultSigKey) || "";
-      const vaultRotated = !!(curMac && prevMac && prevMac !== curMac);
+      const vaultRotated = !!(curMac && prevMac !== curMac);
       if (curMac) localStorage.setItem(vaultSigKey, curMac);
       if (vaultRotated) {
         sessionStorage.removeItem(SS_SESSION);
