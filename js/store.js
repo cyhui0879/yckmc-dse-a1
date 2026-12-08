@@ -10,7 +10,14 @@
   const LS_CUSTOM_Q = "yckmc_dsea1_custom_q_v1";
   const SS_SESSION = "yckmc_dsea1_session_v2"; // sessionStorage only — cleared when tab closes
   const LS_SB_CONFIG = "yckmc_dsea1_sb_config_v1";
+  const LS_SB_DISABLED = "yckmc_dsea1_sb_disabled_v1";
   const LS_LANG = "yckmc_dsea1_lang_v1";
+
+  // Built-in School Cloud Database (YCKMC public Supabase URL + publishable key)
+  const DEFAULT_SB_CONFIG = {
+    url: "https://eiztqyfjyizdqjirwcrt.supabase.co",
+    anonKey: "sb_publishable_iCQs-CobkxaaVC96_xqpug_BiNLhwJ1"
+  };
 
   const Crypto = window.YCKMC_VaultCrypto;
 
@@ -35,10 +42,12 @@
 
     getSupabaseConfig() {
       try {
+        if (localStorage.getItem(LS_SB_DISABLED) === "1") return null;
         const raw = localStorage.getItem(LS_SB_CONFIG);
-        return raw ? JSON.parse(raw) : null;
+        if (raw) return JSON.parse(raw);
+        return DEFAULT_SB_CONFIG.url && DEFAULT_SB_CONFIG.anonKey ? { ...DEFAULT_SB_CONFIG } : null;
       } catch {
-        return null;
+        return DEFAULT_SB_CONFIG.url && DEFAULT_SB_CONFIG.anonKey ? { ...DEFAULT_SB_CONFIG } : null;
       }
     },
 
@@ -258,6 +267,7 @@
       if (error) throw new Error(error.message || "Unable to query yckmc_users. Please run supabase-schema.sql first.");
       this.sbConfig = { url: cleanUrl, anonKey: cleanKey };
       this.sbClient = client;
+      localStorage.removeItem(LS_SB_DISABLED);
       localStorage.setItem(LS_SB_CONFIG, JSON.stringify(this.sbConfig));
       const { data: existing } = await client.from("yckmc_users").select("username").limit(1);
       if (!existing || existing.length === 0) {
@@ -271,6 +281,7 @@
       this.sbClient = null;
       this.sbConfig = null;
       localStorage.removeItem(LS_SB_CONFIG);
+      localStorage.setItem(LS_SB_DISABLED, "1");
     },
 
     async pullFromCloud() {
@@ -284,6 +295,10 @@
       if (uRes.data && uRes.data.length > 0) {
         this.users = uRes.data;
         this._saveLocalUsers();
+      } else if (this.users.length > 0) {
+        // First-time bootstrap: seed the 206 encrypted accounts into the empty cloud table
+        const { error: seedErr } = await this.sbClient.from("yckmc_users").upsert(this.users, { onConflict: "username" });
+        if (seedErr) throw seedErr;
       }
       if (!aRes.error && aRes.data) {
         const map = {};

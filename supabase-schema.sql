@@ -53,6 +53,11 @@ alter table public.yckmc_users enable row level security;
 alter table public.yckmc_attempts enable row level security;
 alter table public.yckmc_custom_questions enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_users to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_attempts to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_custom_questions to anon, authenticated;
+
 drop policy if exists "yckmc_users_all" on public.yckmc_users;
 create policy "yckmc_users_all" on public.yckmc_users for all using (true) with check (true);
 

@@ -292,6 +292,7 @@
             <span class="sync-badge ${Store.isCloudMode() ? "sync-cloud" : "sync-local"}">
               ${Store.isCloudMode() ? "☁ " + t("storageCloud") : "💻 " + t("storageLocal")}
             </span>
+            ${Store.isCloudMode() ? `<button class="btn btn-sm btn-ghost-light" data-action="pull-cloud" title="${Store.lang === "zh" ? "重新整理雲端最新進度" : "Refresh Cloud Data"}">🔄 ${Store.lang === "zh" ? "同步" : "Sync"}</button>` : ""}
             <button class="btn btn-sm btn-ghost-light" data-action="toggle-lang">🌐 ${t("langToggle")}</button>
             <div class="user-pill">
               <span class="role-tag ${roleClass}">${t("role_" + u.role)}</span>
@@ -1299,6 +1300,10 @@ create table if not exists public.yckmc_custom_questions (
 alter table public.yckmc_users enable row level security;
 alter table public.yckmc_attempts enable row level security;
 alter table public.yckmc_custom_questions enable row level security;
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_users to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_attempts to anon, authenticated;
+grant select, insert, update, delete on public.yckmc_custom_questions to anon, authenticated;
 create policy "yckmc_users_all" on public.yckmc_users for all using (true) with check (true);
 create policy "yckmc_attempts_all" on public.yckmc_attempts for all using (true) with check (true);
 create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for all using (true) with check (true);`;
