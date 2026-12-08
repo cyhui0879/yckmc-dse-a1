@@ -497,6 +497,275 @@
   }
 
   // =========================================================================
+  // 11. Quadratic Equations (4 marks)
+  function genQuadratic(rng, qnum) {
+    const a = rng.pick([1, 2, 3]);
+    const b = rng.pick([4, 6, 8, 10, 12]);
+    const c = rng.int(1, 6);
+    // a*x^2 + b*x + (k - c) = 0 has real root(s) => b^2 - 4a(k - c) >= 0 => k <= (b^2 + 4ac)/(4a)
+    const num = b * b + 4 * a * c;
+    const den = 4 * a;
+    const boundFrac = fracLatex(num, den);
+    const maxInt = Math.floor(num / den);
+    const aStr = a === 1 ? "" : String(a);
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "quadratic", marks: 4, status: "generated",
+      question_zh: `已知二次方程 $${aStr}x^2 + ${b}x + (k - ${c}) = 0$ 有實根，其中 $k$ 為一常數。\n(a) 求 $k$ 值的範圍。\n(b) 寫出 $k$ 的最大整數值。`,
+      question_en: `It is given that the quadratic equation $${aStr}x^2 + ${b}x + (k - ${c}) = 0$ has real root(s), where $k$ is a constant.\n(a) Find the range of values of $k$.\n(b) Write down the greatest integral value of $k$.`,
+      svg: "",
+      solution_zh: `(a) 由於方程有實根，$\\Delta \\ge 0$：\n$$\\begin{aligned}${b}^2 - 4(${a})(k - ${c}) &\\ge 0 \\\\ ${b * b} - ${4 * a}k + ${4 * a * c} &\\ge 0 \\\\ ${4 * a}k &\\le ${num} \\\\ k &\\le ${boundFrac}\\end{aligned}$$\n\n(b) 由於 $k \\le ${boundFrac} \\;(= ${(num / den).toFixed(2)})$，$k$ 的最大整數值為 $${maxInt}$。`,
+      solution_en: `(a) Since the equation has real root(s), $\\Delta \\ge 0$:\n$$\\begin{aligned}${b}^2 - 4(${a})(k - ${c}) &\\ge 0 \\\\ ${b * b} - ${4 * a}k + ${4 * a * c} &\\ge 0 \\\\ ${4 * a}k &\\le ${num} \\\\ k &\\le ${boundFrac}\\end{aligned}$$\n\n(b) Since $k \\le ${boundFrac} \\;(= ${(num / den).toFixed(2)})$, the greatest integral value of $k$ is $${maxInt}$.`,
+      rubric: [
+        { code: "1M", pts: 1, zh: `(a) 正確運用判別式 $\\Delta = ${b}^2 - 4(${a})(k - ${c}) \\ge 0$`, en: `(a) Apply discriminant $\\Delta = ${b}^2 - 4(${a})(k - ${c}) \\ge 0$` },
+        { code: "1M", pts: 1, zh: `(a) 正確展開化簡得 $${4 * a}k \\le ${num}$`, en: `(a) Expand and simplify to $${4 * a}k \\le ${num}$` },
+        { code: "1A", pts: 1, zh: `(a) 正確範圍 $k \\le ${boundFrac}$`, en: `(a) Correct range $k \\le ${boundFrac}$` },
+        { code: "1A", pts: 1, zh: `(b) 正確最大整數值 $${maxInt}$`, en: `(b) Correct greatest integer $${maxInt}$` }
+      ]
+    };
+  }
+
+  // 12. Approximation, Estimation and Errors (3 marks)
+  function genApprox(rng, qnum) {
+    const h = rng.int(2, 8);
+    const t = rng.int(1, 8);
+    const o = rng.pick([1, 2, 3, 4, 6, 7, 8, 9]); // avoid 5 tie for 2 sig. fig.
+    const d1 = rng.int(1, 8);
+    const d2 = rng.pick([1, 2, 3, 4, 6, 7, 8, 9]);
+    const d3 = rng.int(1, 9);
+    const intPart = h * 100 + t * 10 + o;
+    const numStr = `${intPart}.${d1}${d2}${d3}`;
+    const ansA = intPart + 1;
+    const ansB = `${intPart}.${d1}`;
+    const ansC = Math.round(intPart / 10) * 10;
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "approx", marks: 3, status: "generated",
+      question_zh: `(a) 把 $${numStr}$ 上捨入至最接近的整數。\n(b) 把 $${numStr}$ 下捨入至一位小數。\n(c) 把 $${numStr}$ 捨入至二位有效數字。`,
+      question_en: `(a) Round up $${numStr}$ to the nearest integer.\n(b) Round down $${numStr}$ to 1 decimal place.\n(c) Round off $${numStr}$ to 2 significant figures.`,
+      svg: "",
+      solution_zh: `(a) $${ansA}$\n(b) $${ansB}$\n(c) $${ansC}$`,
+      solution_en: `(a) $${ansA}$\n(b) $${ansB}$\n(c) $${ansC}$`,
+      rubric: [
+        { code: "1A", pts: 1, zh: `(a) 上捨入至最接近整數：$${ansA}$`, en: `(a) Round up to nearest integer: $${ansA}$` },
+        { code: "1A", pts: 1, zh: `(b) 下捨入至一位小數：$${ansB}$`, en: `(b) Round down to 1 d.p.: $${ansB}$` },
+        { code: "1A", pts: 1, zh: `(c) 捨入至二位有效數字：$${ansC}$`, en: `(c) Round off to 2 sig. fig.: $${ansC}$` }
+      ]
+    };
+  }
+
+  // 13. More about Polynomials (5 marks)
+  function genPolynomials(rng, qnum) {
+    // f(x) = (x - r)(p*x + u)(x + v) = (x - r)(p*x^2 + B*x + C)
+    const r = rng.pick([1, 2, 3]);
+    const p = rng.pick([1, 2]);
+    const uChoices = p === 1 ? [-3, -2, 1, 2, 3] : [-3, -1, 1, 3];
+    const u = rng.pick(uChoices);
+    const v = rng.pick([1, 2, 3, 4].filter((x) => x !== -r));
+    const B = p * v + u;
+    const C = u * v;
+    const c2 = B - p * r;
+    const c1 = C - B * r;
+    const kVal = -C * r;
+    const pStr = p === 1 ? "" : String(p);
+    const polyNoK = `${pStr}x^3 ${signedTerm(c2, "x^2", false)} ${signedTerm(c1, "x", false)} + k`;
+    const quadStr = `${pStr}x^2 ${signedTerm(B, "x", false)} ${signedTerm(C, "", false)}`;
+    const f2 = `(${pStr}x ${signedTerm(u, "", false)})`;
+    const f3 = `(x + ${v})`;
+    const fullFact = `(x - ${r})${f2}${f3}`;
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "polynomials", marks: 5, status: "generated",
+      question_zh: `設 $f(x) = ${polyNoK}$，其中 $k$ 為一常數。已知 $x - ${r}$ 為 $f(x)$ 的因式。\n(a) 求 $k$ 的值。\n(b) 因式分解 $f(x)$。`,
+      question_en: `Let $f(x) = ${polyNoK}$, where $k$ is a constant. It is given that $x - ${r}$ is a factor of $f(x)$.\n(a) Find the value of $k$.\n(b) Factorize $f(x)$.`,
+      svg: "",
+      solution_zh: `(a) 由於 $x - ${r}$ 為 $f(x)$ 的因式，由因式定理得 $f(${r}) = 0$：\n$$${p}(${r})^3 ${signedTerm(c2, `(${r})^2`, false)} ${signedTerm(c1, `(${r})`, false)} + k = 0 \\implies k = ${kVal}$$\n\n(b) $$\\begin{aligned}f(x) &= (x - ${r})(${quadStr}) \\\\ &= ${fullFact}\\end{aligned}$$`,
+      solution_en: `(a) Since $x - ${r}$ is a factor of $f(x)$, by the Factor Theorem, $f(${r}) = 0$:\n$$${p}(${r})^3 ${signedTerm(c2, `(${r})^2`, false)} ${signedTerm(c1, `(${r})`, false)} + k = 0 \\implies k = ${kVal}$$\n\n(b) $$\\begin{aligned}f(x) &= (x - ${r})(${quadStr}) \\\\ &= ${fullFact}\\end{aligned}$$`,
+      rubric: [
+        { code: "1M", pts: 1, zh: `(a) 運用因式定理代入 $f(${r}) = 0$`, en: `(a) Apply Factor Theorem $f(${r}) = 0$` },
+        { code: "1A", pts: 1, zh: `(a) 正確得出 $k = ${kVal}$`, en: `(a) Obtain $k = ${kVal}$` },
+        { code: "1M", pts: 1, zh: `(b) 運用長除法或比較係數得 $(x - ${r})(${quadStr})$`, en: `(b) Use long division / comparing coefficients to get $(x - ${r})(${quadStr})$` },
+        { code: "1M", pts: 1, zh: `(b) 正確分解二次因式 $${quadStr}$`, en: `(b) Factorize quadratic factor $${quadStr}$` },
+        { code: "1A", pts: 1, zh: `(b) 完整因式分解答案 $${fullFact}$`, en: `(b) Complete factorization $${fullFact}$` }
+      ]
+    };
+  }
+
+  // 14. Rates and Ratios (4 marks)
+  function genRates(rng, qnum) {
+    const p = rng.pick([2, 3, 4, 5]);
+    const q = rng.pick([3, 4, 5, 7].filter((x) => x !== p && gcd(p, x) === 1));
+    const m = rng.pick([2, 3, 4, 5]);
+    const n = rng.pick([3, 5, 6, 7].filter((x) => x !== m && gcd(m, x) === 1));
+    const lcmB = (q * m) / gcd(q, m);
+    let A = p * (lcmB / q);
+    let B = lcmB;
+    let C = n * (lcmB / m);
+    const gAll = gcd(gcd(A, B), C);
+    A /= gAll; B /= gAll; C /= gAll;
+    const mult = rng.pick([4, 5, 6, 8, 10]);
+    const totalSum = (A + B + C) * mult;
+    const shareC = C * mult;
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "rates", marks: 4, status: "generated",
+      question_zh: `已知 $a : b = ${p} : ${q}$ 及 $b : c = ${m} : ${n}$。\n(a) 求 $a : b : c$。\n(b) 現把 $\\$${totalSum}$ 按 $a : b : c$ 的比例分給甲、乙、丙三人。求丙分得的金額。`,
+      question_en: `It is given that $a : b = ${p} : ${q}$ and $b : c = ${m} : ${n}$.\n(a) Find $a : b : c$.\n(b) A sum of $\\$${totalSum}$ is shared among A, B and C in the ratio $a : b : c$. Find the amount received by C.`,
+      svg: "",
+      solution_zh: `(a) 留意 $a : b = ${p} : ${q} = ${A} : ${B}$，且 $b : c = ${m} : ${n} = ${B} : ${C}$。\n因此，$a : b : c = ${A} : ${B} : ${C}$。\n\n(b) 丙分得的金額\n$$= ${totalSum} \\times \\dfrac{${C}}{${A} + ${B} + ${C}} = \\$${shareC}$$`,
+      solution_en: `(a) Note that $a : b = ${p} : ${q} = ${A} : ${B}$ and $b : c = ${m} : ${n} = ${B} : ${C}$.\nThus, $a : b : c = ${A} : ${B} : ${C}$.\n\n(b) Amount received by C\n$$= ${totalSum} \\times \\dfrac{${C}}{${A} + ${B} + ${C}} = \\$${shareC}$$`,
+      rubric: [
+        { code: "1M", pts: 1, zh: `(a) 把共通項 $b$ 化為相同值 $${B}$`, en: `(a) Match common term $b$ to $${B}$` },
+        { code: "1A", pts: 1, zh: `(a) 正確連比 $${A} : ${B} : ${C}$`, en: `(a) Correct ratio $${A} : ${B} : ${C}$` },
+        { code: "1M", pts: 1, zh: `(b) 正確按比例分配列式 $${totalSum} \\times \\dfrac{${C}}{${A + B + C}}$`, en: `(b) Proportional sharing expression $${totalSum} \\times \\dfrac{${C}}{${A + B + C}}$` },
+        { code: "1A", pts: 1, zh: `(b) 正確答案 $\\$${shareC}$（漏單位扣 $u\\text{-}1$）`, en: `(b) Correct answer $\\$${shareC}$ ($u\\text{-}1$ if unit omitted)` }
+      ]
+    };
+  }
+
+  // 15. Variations (5 marks)
+  function genVariations(rng, qnum) {
+    const k1 = rng.pick([40, 50, 60, 80, 100, 120]);
+    const k2 = rng.pick([4, 5, 6, 8, 10, 12]);
+    const n1 = rng.int(4, 8);
+    const n2 = n1 + rng.pick([4, 5, 6]);
+    const n3 = n2 + rng.pick([3, 5, 7]);
+    const n4 = n3 + rng.pick([4, 6, 8]);
+    const c1 = k1 + k2 * n1;
+    const c2 = k1 + k2 * n2;
+    const c3 = k1 + k2 * n3;
+    const c4 = k1 + k2 * n4;
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "variations", marks: 5, status: "generated",
+      question_zh: `製作 $n$ 件紀念品的成本為 $\\$C$。已知 $C$ 為兩部分之和，一部分為常數，而另一部分隨 $n$ 正變。當 $n = ${n1}$ 時，$C = ${c1}$；當 $n = ${n2}$ 時，$C = ${c2}$。\n(a) 求製作 $${n3}$ 件紀念品的成本。\n(b) 若製作紀念品的成本為 $\\$${c4}$，求製作的紀念品數目。`,
+      question_en: `The cost of making $n$ souvenirs is $\\$C$. It is given that $C$ is the sum of two parts, one part is a constant and the other part varies directly as $n$. When $n = ${n1}$, $C = ${c1}$; when $n = ${n2}$, $C = ${c2}$.\n(a) Find the cost of making $${n3}$ souvenirs.\n(b) If the cost of making souvenirs is $\\$${c4}$, find the number of souvenirs made.`,
+      svg: "",
+      solution_zh: `(a) 設 $C = k_1 + k_2 n$，其中 $k_1$ 及 $k_2$ 均為非零常數。\n$$\\begin{cases} k_1 + ${n1}k_2 = ${c1} \\\\ k_1 + ${n2}k_2 = ${c2} \\end{cases}$$\n解聯立方程得 $k_1 = ${k1}$ 及 $k_2 = ${k2}$。\n當 $n = ${n3}$ 時，成本 $= ${k1} + ${k2}(${n3}) = \\$${c3}$。\n\n(b) 設 $C = ${c4}$：\n$$${k1} + ${k2}n = ${c4} \\implies ${k2}n = ${c4 - k1} \\implies n = ${n4}$$\n因此，製作的紀念品數目為 $${n4}$。`,
+      solution_en: `(a) Let $C = k_1 + k_2 n$, where $k_1$ and $k_2$ are non-zero constants.\n$$\\begin{cases} k_1 + ${n1}k_2 = ${c1} \\\\ k_1 + ${n2}k_2 = ${c2} \\end{cases}$$\nSolving gives $k_1 = ${k1}$ and $k_2 = ${k2}$.\nWhen $n = ${n3}$, cost $= ${k1} + ${k2}(${n3}) = \\$${c3}$.\n\n(b) Put $C = ${c4}$:\n$$${k1} + ${k2}n = ${c4} \\implies n = ${n4}$$\nThus, the number of souvenirs made is $${n4}$.`,
+      rubric: [
+        { code: "1A", pts: 1, zh: `(a) 正確設出部分變分式 $C = k_1 + k_2 n$（$k_1, k_2 \\neq 0$）`, en: `(a) Set up partial variation $C = k_1 + k_2 n$ ($k_1, k_2 \\neq 0$)` },
+        { code: "1M", pts: 1, zh: `(a) 代入已知數值解得 $k_1 = ${k1}$ 及 $k_2 = ${k2}$`, en: `(a) Substitute and solve for $k_1 = ${k1}, k_2 = ${k2}$` },
+        { code: "1A", pts: 1, zh: `(a) 正確成本 $\\$${c3}$（漏單位扣 $u\\text{-}1$）`, en: `(a) Correct cost $\\$${c3}$ ($u\\text{-}1$ if unit omitted)` },
+        { code: "1M", pts: 1, zh: `(b) 列式 $${k1} + ${k2}n = ${c4}$`, en: `(b) Formulate $${k1} + ${k2}n = ${c4}$` },
+        { code: "1A", pts: 1, zh: `(b) 正確答案 $${n4}$`, en: `(b) Correct answer $${n4}$` }
+      ]
+    };
+  }
+
+  // 16. Mensuration (5 marks, with dynamic SVG sector diagram!)
+  function genMensuration(rng, qnum) {
+    const r = rng.pick([6, 9, 10, 12, 15, 18]);
+    const theta = rng.pick([72, 108, 120, 144, 150, 216]);
+    const areaCoeff = fracLatex(r * r * theta, 360);
+    const arcCoeff = fracLatex(2 * r * theta, 360);
+    const twoR = 2 * r;
+    const rad = (theta * Math.PI) / 180;
+    const cx = 130, cy = 115, R = 75;
+    const x1 = cx + R, y1 = cy;
+    const x2 = (cx + R * Math.cos(-rad)).toFixed(1);
+    const y2 = (cy + R * Math.sin(-rad)).toFixed(1);
+    const largeArc = theta > 180 ? 1 : 0;
+    const svg = `<svg viewBox='0 0 260 215' class='q-svg'><path d='M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${largeArc} 0 ${x2} ${y2} Z' fill='#e0f2fe' stroke='#1e293b' stroke-width='2'/><text x='${cx - 16}' y='${cy + 6}' font-size='14' font-style='italic' fill='#0f172a'>O</text><text x='${x1 + 8}' y='${y1 + 5}' font-size='14' font-style='italic' fill='#0f172a'>A</text><text x='${Number(x2) - 6}' y='${Number(y2) - 8}' font-size='14' font-style='italic' fill='#0f172a'>B</text><text x='${cx + 22}' y='${cy + 20}' font-size='13' fill='#0369a1'>${r} cm</text><text x='${cx + 12}' y='${cy - 12}' font-size='13' font-weight='700' fill='#0f172a'>${theta}°</text></svg>`;
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "mensuration", marks: 5, status: "generated",
+      question_zh: `圖中，扇形 $OAB$ 的半徑為 $${r}\\text{ cm}$，而 $\\angle AOB = ${theta}^\\circ$。\n(a) 求扇形 $OAB$ 的面積，答案以 $\\pi$ 表示。\n(b) 求扇形 $OAB$ 的周界，答案以 $\\pi$ 表示。`,
+      question_en: `In the figure, the radius of sector $OAB$ is $${r}\\text{ cm}$ and $\\angle AOB = ${theta}^\\circ$.\n(a) Find the area of sector $OAB$ in terms of $\\pi$.\n(b) Find the perimeter of sector $OAB$ in terms of $\\pi$.`,
+      svg,
+      solution_zh: `(a) 扇形 $OAB$ 的面積\n$$= \\pi(${r})^2 \\times \\dfrac{${theta}^\\circ}{360^\\circ} = ${areaCoeff}\\pi\\text{ cm}^2$$\n\n(b) 弧長 $\\widehat{AB} = 2\\pi(${r}) \\times \\dfrac{${theta}^\\circ}{360^\\circ} = ${arcCoeff}\\pi\\text{ cm}$\n扇形 $OAB$ 的周界\n$$= (${arcCoeff}\\pi + ${twoR})\\text{ cm}$$`,
+      solution_en: `(a) Area of sector $OAB$\n$$= \\pi(${r})^2 \\times \\dfrac{${theta}^\\circ}{360^\\circ} = ${areaCoeff}\\pi\\text{ cm}^2$$\n\n(b) Arc length $\\widehat{AB} = 2\\pi(${r}) \\times \\dfrac{${theta}^\\circ}{360^\\circ} = ${arcCoeff}\\pi\\text{ cm}$\nPerimeter of sector $OAB$\n$$= (${arcCoeff}\\pi + ${twoR})\\text{ cm}$$`,
+      rubric: [
+        { code: "1M", pts: 1, zh: `(a) 扇形面積公式 $\\pi(${r})^2 \\times \\dfrac{${theta}}{360}$`, en: `(a) Sector area formula $\\pi(${r})^2 \\times \\dfrac{${theta}}{360}$` },
+        { code: "1A", pts: 1, zh: `(a) 正確面積 $${areaCoeff}\\pi\\text{ cm}^2$（漏單位扣 $u\\text{-}1$）`, en: `(a) Correct area $${areaCoeff}\\pi\\text{ cm}^2$ ($u\\text{-}1$ if unit omitted)` },
+        { code: "1M", pts: 1, zh: `(b) 正確求弧長 $2\\pi(${r}) \\times \\dfrac{${theta}}{360} = ${arcCoeff}\\pi\\text{ cm}$`, en: `(b) Arc length $2\\pi(${r}) \\times \\dfrac{${theta}}{360} = ${arcCoeff}\\pi\\text{ cm}$` },
+        { code: "1M", pts: 1, zh: `(b) 加上兩條半徑 $+ 2(${r})$`, en: `(b) Add two radii $+ 2(${r})$` },
+        { code: "1A", pts: 1, zh: `(b) 正確周界 $(${arcCoeff}\\pi + ${twoR})\\text{ cm}$（漏單位扣 $u\\text{-}1$）`, en: `(b) Correct perimeter $(${arcCoeff}\\pi + ${twoR})\\text{ cm}$ ($u\\text{-}1$ if unit omitted)` }
+      ]
+    };
+  }
+
+  // 17. Basic Probability (3 marks)
+  function genProbability(rng, qnum) {
+    const r = rng.int(3, 6);
+    const b = rng.int(3, 6);
+    const N = r + b;
+    const askSame = rng.pick([true, false]);
+    const den = N * (N - 1);
+    const num = askSame ? (r * (r - 1) + b * (b - 1)) : (2 * r * b);
+    const ans = fracLatex(num, den);
+
+    return {
+      id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "probability", marks: 3, status: "generated",
+      question_zh: `一個袋子內有 $${r}$ 個紅球及 $${b}$ 個藍球。現從該袋子中同時隨機抽出 $2$ 個球。求所抽出的兩個球為${askSame ? "相同顏色" : "不同顏色"}的概率。`,
+      question_en: `A bag contains $${r}$ red balls and $${b}$ blue balls. Two balls are randomly drawn from the bag at the same time. Find the probability that the two balls drawn are of ${askSame ? "the same colour" : "different colours"}.`,
+      svg: "",
+      solution_zh: askSame
+        ? `所求概率\n$$= \\dfrac{${r}}{${N}} \\times \\dfrac{${r - 1}}{${N - 1}} + \\dfrac{${b}}{${N}} \\times \\dfrac{${b - 1}}{${N - 1}} = \\dfrac{${num}}{${den}} = ${ans}$$`
+        : `所求概率\n$$= \\dfrac{${r}}{${N}} \\times \\dfrac{${b}}{${N - 1}} + \\dfrac{${b}}{${N}} \\times \\dfrac{${r}}{${N - 1}} = \\dfrac{${num}}{${den}} = ${ans}$$`,
+      solution_en: askSame
+        ? `Required probability\n$$= \\dfrac{${r}}{${N}} \\times \\dfrac{${r - 1}}{${N - 1}} + \\dfrac{${b}}{${N}} \\times \\dfrac{${b - 1}}{${N - 1}} = \\dfrac{${num}}{${den}} = ${ans}$$`
+        : `Required probability\n$$= \\dfrac{${r}}{${N}} \\times \\dfrac{${b}}{${N - 1}} + \\dfrac{${b}}{${N}} \\times \\dfrac{${r}}{${N - 1}} = \\dfrac{${num}}{${den}} = ${ans}$$`,
+      rubric: [
+        { code: "1M", pts: 1, zh: `正確考慮不放回分母 $${N}(${N - 1})$（或 $C^{${N}}_2$）`, en: `Correct without-replacement denominator $${N}(${N - 1})$ (or $C^{${N}}_2$)` },
+        { code: "1M", pts: 1, zh: `正確列出所有有利情況（兩種組合相加）`, en: `Correctly sum all favourable cases` },
+        { code: "1A", pts: 1, zh: `正確最簡分數答案 $${ans}$`, en: `Correct simplified fraction $${ans}$` }
+      ]
+    };
+  }
+
+  const TOPIC_GENERATORS = {
+    indices: genIndices,
+    subject: genSubject,
+    factorization: genFactorization,
+    alg_frac: genAlgFrac,
+    inequality: genInequality,
+    simultaneous: genSimultaneous,
+    quadratic: genQuadratic,
+    percentages: genPercentages,
+    approx: genApprox,
+    polynomials: genPolynomials,
+    rates: genRates,
+    variations: genVariations,
+    mensuration: genMensuration,
+    plane_geo: genPlaneGeo,
+    coord_geo: genCoordGeo,
+    probability: genProbability,
+    statistics: genStatistics
+  };
+
+  function generateTopicDrillPaper(paperCode, topicId, count) {
+    const code = (paperCode || randomPaperCode()).toUpperCase().trim();
+    const tid = TOPIC_GENERATORS[topicId] ? topicId : "indices";
+    const n = Math.max(1, Math.min(10, parseInt(count, 10) || 5));
+    const genFn = TOPIC_GENERATORS[tid];
+    const rng = createRng(`${code}::TOPIC::${tid}::${n}`);
+    const questions = [];
+    const seen = new Set();
+    for (let i = 1; i <= n; i++) {
+      let q = genFn(rng, i);
+      // Try up to 6 times to avoid duplicate question stems in the same worksheet
+      let tries = 0;
+      while (seen.has(q.question_zh) && tries < 6) {
+        q = genFn(rng, i);
+        tries++;
+      }
+      seen.add(q.question_zh);
+      q.id = `TOPIC-Q${i}`;
+      q.qnum = i;
+      questions.push(q);
+    }
+    return {
+      code,
+      mode: "topic",
+      topicId: tid,
+      count: n,
+      totalMarks: questions.reduce((s, q) => s + q.marks, 0),
+      questions
+    };
+  }
+
+  // =========================================================================
   // MAIN PAPER BUILDERS (EXACTLY 35 MARKS)
   // =========================================================================
 
@@ -606,6 +875,8 @@
   window.YCKMC_RandomPaper = {
     randomPaperCode,
     generateAlgorithmicPaper,
-    generatePastPaperMix
+    generatePastPaperMix,
+    generateTopicDrillPaper,
+    supportedTopics: Object.keys(TOPIC_GENERATORS)
   };
 })();

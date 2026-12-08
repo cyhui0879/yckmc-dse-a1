@@ -26,7 +26,9 @@
     qbankSearch: "",
     editingQuestion: null,
     // Random Complete A(1) Paper state
-    rndMode: "algo", // "algo" | "past"
+    rndMode: "algo", // "algo" | "past" | "topic"
+    rndTopicId: "indices",
+    rndCount: 5,
     rndCode: "",
     rndPaper: null,
     rndRevealMap: {},
@@ -488,7 +490,10 @@
                     <div style="font-size:12px;color:var(--slate-500);">${esc(isZh ? tp.en : tp.zh)} · ${yearsAppeared.length}/15 ${t("appearances")} · ${t("totalMarksLabel")} ${totalM}</div>
                   </div>
                 </div>
-                <button class="btn btn-xs btn-blue no-print" data-jump-topic="${tp.id}" data-jump-year="all">${t("practiceThisTopic")} →</button>
+                <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-xs btn-outline" data-jump-rnd-topic="${tp.id}">🎲 ${isZh ? "隨機出題" : "Random Drill"}</button>
+                  <button class="btn btn-xs btn-blue" data-jump-topic="${tp.id}" data-jump-year="all">${t("practiceThisTopic")} →</button>
+                </div>
               </div>
               <div style="font-size:13.5px;color:var(--slate-700);">${formatRichText(isZh ? n.summary_zh : n.summary_en)}</div>
               <div class="note-section formulas">
@@ -1389,26 +1394,36 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     `;
   }
 
-  function generateRandomPaper(mode, customCode) {
+  function generateRandomPaper(mode, customCode, topicId, count) {
     const RP = window.YCKMC_RandomPaper;
     if (!RP) return;
     const m = mode || state.rndMode || "algo";
+    const tid = topicId || state.rndTopicId || "indices";
+    const cnt = count ? parseInt(count, 10) : (state.rndCount || 5);
     const code = (customCode && customCode.trim()) ? customCode.trim().toUpperCase() : RP.randomPaperCode();
     state.rndMode = m;
+    state.rndTopicId = tid;
+    state.rndCount = cnt;
     state.rndCode = code;
-    state.rndPaper = m === "past"
-      ? RP.generatePastPaperMix(code, Store.getAllQuestions())
-      : RP.generateAlgorithmicPaper(code);
+    if (m === "topic") {
+      state.rndPaper = RP.generateTopicDrillPaper(code, tid, cnt);
+    } else if (m === "past") {
+      state.rndPaper = RP.generatePastPaperMix(code, Store.getAllQuestions());
+    } else {
+      state.rndPaper = RP.generateAlgorithmicPaper(code);
+    }
     state.rndRevealMap = {};
     state.rndChecked = {};
   }
 
   function renderRandomPaperView() {
     const isZh = Store.lang === "zh";
-    if (!state.rndPaper) generateRandomPaper(state.rndMode, state.rndCode);
+    if (!state.rndPaper) generateRandomPaper(state.rndMode, state.rndCode, state.rndTopicId, state.rndCount);
     const paper = state.rndPaper;
     const qs = paper ? paper.questions : [];
     const totalMarks = paper ? paper.totalMarks : 35;
+    const isTopicMode = state.rndMode === "topic";
+    const activeTopicObj = getTopicById(state.rndTopicId);
 
     let totalEarned = 0;
     let markedCount = 0;
@@ -1427,10 +1442,10 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       <div class="card no-print">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🎲 ${isZh ? "HKDSE 卷一甲部(1) 隨機完整試卷生成器（滿分 35 分）" : "HKDSE Paper 1 Section A(1) Random Complete Paper Generator (35 Marks)"}</h2>
+            <h2 class="card-title">🎲 ${isZh ? "HKDSE 卷一甲部(1) 隨機試卷與指定課題出題器" : "HKDSE Paper 1 Section A(1) Random Paper & Topic Drill Generator"}</h2>
             <p class="card-desc">${isZh
-              ? "按正式 DSE 甲部(1) 9 題 35 分架構即時出卷。老師可將「試卷編號」寫於黑板，全班學生輸入相同編號即可生成完全相同的練習卷！"
-              : "Generates an authentic 9-question, 35-mark HKDSE Section A(1) paper. Share the Paper Code with your class so every student gets the exact same paper!"}</p>
+              ? "可一鍵生成完整 9 題 35 分甲一模擬卷，或選擇「指定甲一課題」針對 17 個課題中任一課題生成全新隨機練習（已全面排除極坐標）。老師分享試卷編號即可全班同步同卷！"
+              : "Generate a complete 9-question (35-mark) Section A(1) paper OR target any of the 17 topics with fresh randomized drills (Polar Coordinates excluded). Share Paper Code for instant class sync!"}</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${state.mockRunning
@@ -1444,8 +1459,9 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           <div class="form-group" style="margin-bottom:0;">
             <label>${isZh ? "出題模式" : "Generation Mode"}</label>
             <select id="rnd-mode-sel" class="form-control">
-              <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isZh ? "✨ 全新隨機參數出題（無限新題 · 35分）" : "✨ Fresh Algorithmic Paper (Infinite · 35m)"}</option>
-              <option value="past" ${state.rndMode === "past" ? "selected" : ""}>${isZh ? "📚 2012–2025 歷屆真題隨機組卷（35分）" : "📚 2012–2025 Past-Paper Mix (35m)"}</option>
+              <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isZh ? "✨ 全新隨機參數完整甲一卷（9題 · 35分）" : "✨ Fresh Complete A(1) Paper (9 Qs · 35m)"}</option>
+              <option value="past" ${state.rndMode === "past" ? "selected" : ""}>${isZh ? "📚 2012–2025 歷屆真題隨機組卷（9題 · 35分）" : "📚 2012–2025 Past-Paper Mix (9 Qs · 35m)"}</option>
+              <option value="topic" ${state.rndMode === "topic" ? "selected" : ""}>${isZh ? "🎯 指定甲一課題隨機操練（自選 17 課題）" : "🎯 Specific Topic Random Drill (All 17 Topics)"}</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
@@ -1457,9 +1473,32 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-blue" style="flex:1;" data-action="rnd-new-paper">🎲 ${isZh ? "隨機生成全新 35 分卷" : "Generate New 35-Mark Paper"}</button>
+            <button class="btn btn-blue" style="flex:1;" data-action="rnd-new-paper">🎲 ${isTopicMode
+              ? (isZh ? "隨機生成全新課題練習" : "Generate Fresh Topic Set")
+              : (isZh ? "隨機生成全新 35 分卷" : "Generate New 35-Mark Paper")}</button>
           </div>
         </div>
+
+        ${isTopicMode ? `
+          <div class="two-col" style="background:var(--blue-50);border:1px solid var(--blue-100);border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>🎯 ${isZh ? "選擇指定甲一課題（17 課題全支援）" : "Select Specific Section A(1) Topic (All 17 Topics)"}</label>
+              <select id="rnd-topic-sel" class="form-control">
+                ${(window.YCKMC_TOPICS || []).map((tp) => `
+                  <option value="${tp.id}" ${state.rndTopicId === tp.id ? "selected" : ""}>${tp.order}. ${esc(tp.zh)} (${esc(tp.en)})${tp.id === "coord_geo" ? (isZh ? " — 僅直角坐標" : " — Rect. Only") : ""}</option>
+                `).join("")}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>${isZh ? "生成題數" : "Number of Questions"}</label>
+              <select id="rnd-count-sel" class="form-control">
+                ${[1, 3, 5, 8, 10].map((c) => `
+                  <option value="${c}" ${Number(state.rndCount) === c ? "selected" : ""}>${c} ${isZh ? "題" : (c === 1 ? "Question" : "Questions")}</option>
+                `).join("")}
+              </select>
+            </div>
+          </div>
+        ` : ""}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--slate-200);align-items:center;justify-content:space-between;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1468,7 +1507,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             <button class="btn btn-sm btn-outline" data-action="rnd-toggle-all">${allRevealed ? (isZh ? "🙈 隱藏全部題解" : "🙈 Hide All Solutions") : (isZh ? "👁 顯示全部題解與評分標準" : "👁 Show All Solutions & Rubrics")}</button>
           </div>
           <span class="q-badge badge-navy" style="font-size:13px;padding:5px 12px;">
-            ${isZh ? `共 ${qs.length} 題 · 總分 ${totalMarks} 分` : `${qs.length} Questions · ${totalMarks} Marks`} · <span class="mono">${esc(paper.code)}</span>
+            ${isTopicMode ? `${esc(topicLabel(activeTopicObj))} · ` : ""}${isZh ? `共 ${qs.length} 題 · 總分 ${totalMarks} 分` : `${qs.length} Questions · ${totalMarks} Marks`} · <span class="mono">${esc(paper.code)}</span>
           </span>
         </div>
       </div>
@@ -1478,18 +1517,20 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
             <div style="font-size:18px;font-weight:800;color:#0f294a;">${t("schoolName")} · ${isZh ? "數學科（中六級）" : "Mathematics Department (S6)"}</div>
-            <div style="font-size:14px;font-weight:700;margin-top:2px;">${isZh ? "HKDSE 試卷一甲部(1) 隨機操練卷（35 分 · 建議時限 35 分鐘）" : "HKDSE Paper 1 Section A(1) Practice Paper (35 Marks · 35 Mins)"}</div>
+            <div style="font-size:14px;font-weight:700;margin-top:2px;">${isTopicMode
+              ? (isZh ? `HKDSE 試卷一甲部(1) 指定課題隨機操練：${esc(activeTopicObj.zh)}（${qs.length} 題 · 總分 ${totalMarks} 分）` : `HKDSE Paper 1 Section A(1) Topic Drill: ${esc(activeTopicObj.en)} (${qs.length} Qs · ${totalMarks} Marks)`)
+              : (isZh ? "HKDSE 試卷一甲部(1) 隨機操練卷（35 分 · 建議時限 35 分鐘）" : "HKDSE Paper 1 Section A(1) Practice Paper (35 Marks · 35 Mins)")}</div>
           </div>
           <div class="mono" style="text-align:right;font-size:12.5px;">
             <div><strong>Paper Code:</strong> ${esc(paper.code)}</div>
-            <div><strong>Mode:</strong> ${paper.mode === "past" ? "Past-Paper Mix" : "Algorithmic Set"}</div>
+            <div><strong>Mode:</strong> ${paper.mode === "past" ? "Past-Paper Mix" : paper.mode === "topic" ? `Topic: ${activeTopicObj.en}` : "Algorithmic Set"}</div>
           </div>
         </div>
         <div style="display:flex;gap:24px;margin-top:12px;padding-top:10px;border-top:1px solid #cbd5e1;font-size:13px;">
           <span>${isZh ? "姓名 Name：" : "Name:"} ____________________</span>
           <span>${isZh ? "班別 Class：" : "Class:"} ______</span>
           <span>${isZh ? "學號 No.：" : "No.:"} ____</span>
-          <span>${isZh ? "得分 Marks：" : "Marks:"} _____ / 35</span>
+          <span>${isZh ? "得分 Marks：" : "Marks:"} _____ / ${totalMarks}</span>
         </div>
       </div>
 
@@ -1827,13 +1868,29 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           render();
         } else if (act === "rnd-new-paper") {
           const modeSel = document.getElementById("rnd-mode-sel");
-          generateRandomPaper(modeSel ? modeSel.value : state.rndMode, null);
-          showToast(Store.lang === "zh" ? `🎲 已生成新試卷 ${state.rndCode}（35 分）！` : `🎲 Generated new paper ${state.rndCode} (35 marks)!`);
+          const topicSel = document.getElementById("rnd-topic-sel");
+          const countSel = document.getElementById("rnd-count-sel");
+          generateRandomPaper(
+            modeSel ? modeSel.value : state.rndMode,
+            null,
+            topicSel ? topicSel.value : state.rndTopicId,
+            countSel ? countSel.value : state.rndCount
+          );
+          showToast(Store.lang === "zh"
+            ? `🎲 已生成新練習 ${state.rndCode}（共 ${state.rndPaper.questions.length} 題 · ${state.rndPaper.totalMarks} 分）！`
+            : `🎲 Generated ${state.rndCode} (${state.rndPaper.questions.length} Qs · ${state.rndPaper.totalMarks} marks)!`);
           render();
         } else if (act === "rnd-load-code") {
           const codeInp = document.getElementById("rnd-code-inp");
           const modeSel = document.getElementById("rnd-mode-sel");
-          generateRandomPaper(modeSel ? modeSel.value : state.rndMode, codeInp ? codeInp.value : "");
+          const topicSel = document.getElementById("rnd-topic-sel");
+          const countSel = document.getElementById("rnd-count-sel");
+          generateRandomPaper(
+            modeSel ? modeSel.value : state.rndMode,
+            codeInp ? codeInp.value : "",
+            topicSel ? topicSel.value : state.rndTopicId,
+            countSel ? countSel.value : state.rndCount
+          );
           showToast(Store.lang === "zh" ? `已載入試卷編號 ${state.rndCode}` : `Loaded Paper Code ${state.rndCode}`);
           render();
         } else if (act === "rnd-copy-code") {
@@ -2060,14 +2117,35 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       });
     });
 
-    // Random paper mode selector, per-question reveal, and rubric checkboxes
+    // Random paper mode, topic, count selectors, per-question reveal, and rubric checkboxes
     const rndModeSel = document.getElementById("rnd-mode-sel");
     if (rndModeSel) {
       rndModeSel.addEventListener("change", () => {
-        generateRandomPaper(rndModeSel.value, state.rndCode);
+        generateRandomPaper(rndModeSel.value, state.rndCode, state.rndTopicId, state.rndCount);
         render();
       });
     }
+    const rndTopicSel = document.getElementById("rnd-topic-sel");
+    if (rndTopicSel) {
+      rndTopicSel.addEventListener("change", () => {
+        generateRandomPaper("topic", state.rndCode, rndTopicSel.value, state.rndCount);
+        render();
+      });
+    }
+    const rndCountSel = document.getElementById("rnd-count-sel");
+    if (rndCountSel) {
+      rndCountSel.addEventListener("change", () => {
+        generateRandomPaper("topic", state.rndCode, state.rndTopicId, rndCountSel.value);
+        render();
+      });
+    }
+    document.querySelectorAll("[data-jump-rnd-topic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tab = "random";
+        generateRandomPaper("topic", null, btn.dataset.jumpRndTopic, state.rndCount || 5);
+        render();
+      });
+    });
     document.querySelectorAll("[data-rnd-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const qid = btn.dataset.rndToggle;
