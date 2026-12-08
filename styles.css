@@ -767,8 +767,49 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   .notes-grid { grid-template-columns: 1fr; }
 }
 
+.print-exam-header { display: none; }
+.rnd-working-space { display: none; }
+.rnd-paper-card {
+  background: var(--white);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.rnd-score-banner {
+  position: sticky;
+  bottom: 14px;
+  z-index: 25;
+  background: var(--navy-900);
+  color: var(--white);
+  border-radius: var(--radius);
+  padding: 13px 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 @media print {
-  .app-header, .nav-bar, .no-print { display: none !important; }
-  body { background: #fff; }
-  .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+  .app-header, .nav-bar, .no-print, .rnd-score-banner { display: none !important; }
+  body { background: #fff; font-size: 13px; }
+  .main-wrap { padding: 0; max-width: 100%; }
+  .card, .rnd-paper-card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; margin-bottom: 14px; padding: 14px 16px; }
+  .print-exam-header {
+    display: block !important;
+    border: 2px solid #0f294a;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  body.print-questions-only .rnd-scheme-wrap { display: none !important; }
+  body.print-questions-only .rnd-working-space {
+    display: block !important;
+    height: 115px;
+    border-bottom: 1px dashed #94a3b8;
+    margin-top: 10px;
+  }
 }

@@ -25,6 +25,12 @@
     qbank2026Only: false,
     qbankSearch: "",
     editingQuestion: null,
+    // Random Complete A(1) Paper state
+    rndMode: "algo", // "algo" | "past"
+    rndCode: "",
+    rndPaper: null,
+    rndRevealMap: {},
+    rndChecked: {},
     // Toast & Login Error
     loginError: "",
     toastMsg: "",
@@ -177,6 +183,7 @@
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
         { id: "practice", label: t("nav_practice") },
+        { id: "random", label: t("nav_random") },
         { id: "cloud", label: t("nav_cloud") }
       ];
     }
@@ -187,6 +194,7 @@
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
         { id: "practice", label: t("nav_practice") },
+        { id: "random", label: t("nav_random") },
         { id: "qbank", label: t("nav_qbank") }
       ];
     }
@@ -194,6 +202,7 @@
       { id: "matrix", label: t("nav_matrix") },
       { id: "notes", label: t("nav_notes") },
       { id: "practice", label: t("nav_practice") },
+      { id: "random", label: t("nav_random") },
       { id: "analytics", label: t("nav_analytics") }
     ];
   }
@@ -1347,11 +1356,180 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     `;
   }
 
+  function generateRandomPaper(mode, customCode) {
+    const RP = window.YCKMC_RandomPaper;
+    if (!RP) return;
+    const m = mode || state.rndMode || "algo";
+    const code = (customCode && customCode.trim()) ? customCode.trim().toUpperCase() : RP.randomPaperCode();
+    state.rndMode = m;
+    state.rndCode = code;
+    state.rndPaper = m === "past"
+      ? RP.generatePastPaperMix(code, Store.getAllQuestions())
+      : RP.generateAlgorithmicPaper(code);
+    state.rndRevealMap = {};
+    state.rndChecked = {};
+  }
+
+  function renderRandomPaperView() {
+    const isZh = Store.lang === "zh";
+    if (!state.rndPaper) generateRandomPaper(state.rndMode, state.rndCode);
+    const paper = state.rndPaper;
+    const qs = paper ? paper.questions : [];
+    const totalMarks = paper ? paper.totalMarks : 35;
+
+    let totalEarned = 0;
+    let markedCount = 0;
+    qs.forEach((q) => {
+      const arr = state.rndChecked[q.id];
+      if (arr && arr.length > 0) {
+        markedCount++;
+        const qEarned = (q.rubric || []).reduce((s, r, idx) => s + (arr.includes(idx) ? Number(r.pts || 0) : 0), 0);
+        totalEarned += Math.min(q.marks, qEarned);
+      }
+    });
+    const allRevealed = qs.length > 0 && qs.every((q) => state.rndRevealMap[q.id]);
+    const pct = totalMarks > 0 ? Math.round((totalEarned / totalMarks) * 100) : 0;
+
+    return `
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🎲 ${isZh ? "HKDSE 卷一甲部(1) 隨機完整試卷生成器（滿分 35 分）" : "HKDSE Paper 1 Section A(1) Random Complete Paper Generator (35 Marks)"}</h2>
+            <p class="card-desc">${isZh
+              ? "按正式 DSE 甲部(1) 9 題 35 分架構即時出卷。老師可將「試卷編號」寫於黑板，全班學生輸入相同編號即可生成完全相同的練習卷！"
+              : "Generates an authentic 9-question, 35-mark HKDSE Section A(1) paper. Share the Paper Code with your class so every student gets the exact same paper!"}</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            ${state.mockRunning
+              ? `<span class="mock-timer-pill" id="mock-clock">⏱ ${formatClock(state.mockSecondsLeft)}</span>
+                 <button class="btn btn-sm btn-danger" data-action="stop-mock">${t("stopMock")}</button>`
+              : `<button class="btn btn-sm btn-amber" data-action="rnd-start-timer">⏱ ${isZh ? "35分鐘計時" : "35-Min Timer"}</button>`}
+          </div>
+        </div>
+
+        <div class="three-col" style="align-items:end;margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "出題模式" : "Generation Mode"}</label>
+            <select id="rnd-mode-sel" class="form-control">
+              <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isZh ? "✨ 全新隨機參數出題（無限新題 · 35分）" : "✨ Fresh Algorithmic Paper (Infinite · 35m)"}</option>
+              <option value="past" ${state.rndMode === "past" ? "selected" : ""}>${isZh ? "📚 2012–2025 歷屆真題隨機組卷（35分）" : "📚 2012–2025 Past-Paper Mix (35m)"}</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "試卷編號（全班同步用 Paper Code）" : "Paper Code (for Class Sync)"}</label>
+            <div style="display:flex;gap:6px;">
+              <input id="rnd-code-inp" class="form-control mono" value="${esc(paper.code)}" placeholder="YCK-48291" />
+              <button class="btn btn-sm btn-outline" data-action="rnd-load-code">${isZh ? "載入" : "Load"}</button>
+              <button class="btn btn-sm btn-outline" data-action="rnd-copy-code" title="Copy">📋</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-blue" style="flex:1;" data-action="rnd-new-paper">🎲 ${isZh ? "隨機生成全新 35 分卷" : "Generate New 35-Mark Paper"}</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--slate-200);align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" data-action="rnd-print-q">🖨 ${isZh ? "列印純試題卷（不含答案）" : "Print Question Paper"}</button>
+            <button class="btn btn-sm btn-outline" data-action="rnd-print-ms">🖨 ${isZh ? "列印評卷參考（含1M/1A）" : "Print Marking Scheme"}</button>
+            <button class="btn btn-sm btn-outline" data-action="rnd-toggle-all">${allRevealed ? (isZh ? "🙈 隱藏全部題解" : "🙈 Hide All Solutions") : (isZh ? "👁 顯示全部題解與評分標準" : "👁 Show All Solutions & Rubrics")}</button>
+          </div>
+          <span class="q-badge badge-navy" style="font-size:13px;padding:5px 12px;">
+            ${isZh ? `共 ${qs.length} 題 · 總分 ${totalMarks} 分` : `${qs.length} Questions · ${totalMarks} Marks`} · <span class="mono">${esc(paper.code)}</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Printable Official Exam Header (visible when printing) -->
+      <div class="print-exam-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="font-size:18px;font-weight:800;color:#0f294a;">${t("schoolName")} · ${isZh ? "數學科（中六級）" : "Mathematics Department (S6)"}</div>
+            <div style="font-size:14px;font-weight:700;margin-top:2px;">${isZh ? "HKDSE 試卷一甲部(1) 隨機操練卷（35 分 · 建議時限 35 分鐘）" : "HKDSE Paper 1 Section A(1) Practice Paper (35 Marks · 35 Mins)"}</div>
+          </div>
+          <div class="mono" style="text-align:right;font-size:12.5px;">
+            <div><strong>Paper Code:</strong> ${esc(paper.code)}</div>
+            <div><strong>Mode:</strong> ${paper.mode === "past" ? "Past-Paper Mix" : "Algorithmic Set"}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:24px;margin-top:12px;padding-top:10px;border-top:1px solid #cbd5e1;font-size:13px;">
+          <span>${isZh ? "姓名 Name：" : "Name:"} ____________________</span>
+          <span>${isZh ? "班別 Class：" : "Class:"} ______</span>
+          <span>${isZh ? "學號 No.：" : "No.:"} ____</span>
+          <span>${isZh ? "得分 Marks：" : "Marks:"} _____ / 35</span>
+        </div>
+      </div>
+
+      ${qs.map((q) => {
+        const tp = getTopicById(q.topicId);
+        const revealed = !!state.rndRevealMap[q.id];
+        const checkedArr = state.rndChecked[q.id] || [];
+        const qEarned = (q.rubric || []).reduce((s, r, idx) => s + (checkedArr.includes(idx) ? Number(r.pts || 0) : 0), 0);
+        return `
+          <div class="rnd-paper-card">
+            <div class="q-meta-bar" style="margin-bottom:14px;padding-bottom:10px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="q-badge badge-navy" style="font-size:13px;">Q${q.qnum}</span>
+                <span class="q-badge badge-blue">${esc(tp.zh)} / ${esc(tp.en)}</span>
+                ${revealed && q.origYear ? `<span class="q-badge badge-slate no-print">${q.origYear} HKDSE Q${q.origQnum}</span>` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="q-badge badge-amber">(${q.marks} ${t("marksUnit")})</span>
+                ${checkedArr.length > 0 ? `<span class="q-badge ${qEarned >= q.marks ? "badge-emerald" : "badge-rose"} no-print">${qEarned}/${q.marks}</span>` : ""}
+              </div>
+            </div>
+
+            <div class="q-body">${formatRichText(isZh ? q.question_zh : q.question_en)}</div>
+            ${q.svg ? `<div class="q-svg-wrap">${q.svg}</div>` : ""}
+            <div class="rnd-working-space"></div>
+
+            <div class="no-print" style="margin-top:14px;display:flex;justify-content:flex-end;">
+              <button class="btn btn-xs ${revealed ? "btn-outline" : "btn-blue"}" data-rnd-toggle="${q.id}">
+                ${revealed ? (isZh ? "隱藏題解與自評" : "Hide Solution & Rubric") : (isZh ? "✓ 顯示題解與 1M/1A 自評" : "✓ Show Solution & 1M/1A Rubric")}
+              </button>
+            </div>
+
+            ${revealed ? `
+              <div class="scheme-panel rnd-scheme-wrap" style="margin-top:14px;padding-top:14px;">
+                <div class="solution-box" style="margin-bottom:12px;">${formatRichText(isZh ? q.solution_zh : q.solution_en)}</div>
+                <div class="rubric-list no-print" style="margin:8px 0 0;">
+                  ${(q.rubric || []).map((r, idx) => {
+                    const checked = checkedArr.includes(idx);
+                    const codeCls = r.code.includes("M") && r.code.includes("A") ? "code-ma" : r.code.includes("M") ? "code-m" : "code-a";
+                    return `
+                      <label class="rubric-item ${checked ? "checked" : ""}" style="padding:8px 12px;">
+                        <input type="checkbox" data-rnd-q="${q.id}" data-rnd-idx="${idx}" ${checked ? "checked" : ""} />
+                        <span class="rubric-code ${codeCls}">${esc(r.code)}</span>
+                        <div style="flex:1;font-size:13.5px;">${formatRichText(isZh ? r.zh : r.en)}</div>
+                        <span style="font-size:12px;font-weight:700;color:var(--slate-500);">+${r.pts}</span>
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}
+
+      <div class="rnd-score-banner no-print">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <span>${isZh ? "本卷即時自評總分：" : "Paper Self-Marked Total:"}</span>
+          <strong style="font-size:22px;color:#fde68a;">${totalEarned} / ${totalMarks} ${t("marksUnit")}</strong>
+          <span class="q-badge" style="background:rgba(255,255,255,0.16);color:#fff;">${pct}%</span>
+          <span style="font-size:12.5px;opacity:.8;">(${isZh ? `已核對 ${markedCount}/${qs.length} 題` : `${markedCount}/${qs.length} marked`})</span>
+        </div>
+        <button class="btn btn-sm btn-emerald" data-action="rnd-new-paper">🎲 ${isZh ? "再生成一份新卷" : "Generate Another Paper"}</button>
+      </div>
+    `;
+  }
+
   function renderMain() {
     switch (state.tab) {
       case "matrix": return renderMatrixView();
       case "notes": return renderNotesView();
       case "practice": return renderPracticeView();
+      case "random": return renderRandomPaperView();
       case "analytics": return renderAnalyticsView();
       case "students": return renderTeacherStudentsView();
       case "class_stats": return renderClassStatsView();
@@ -1455,6 +1633,41 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           render();
         } else if (act === "go-practice-all") {
           jumpToPractice({ topicId: "all", year: "all" });
+        } else if (act === "rnd-start-timer") {
+          startMockTimer();
+          render();
+        } else if (act === "rnd-new-paper") {
+          const modeSel = document.getElementById("rnd-mode-sel");
+          generateRandomPaper(modeSel ? modeSel.value : state.rndMode, null);
+          showToast(Store.lang === "zh" ? `🎲 已生成新試卷 ${state.rndCode}（35 分）！` : `🎲 Generated new paper ${state.rndCode} (35 marks)!`);
+          render();
+        } else if (act === "rnd-load-code") {
+          const codeInp = document.getElementById("rnd-code-inp");
+          const modeSel = document.getElementById("rnd-mode-sel");
+          generateRandomPaper(modeSel ? modeSel.value : state.rndMode, codeInp ? codeInp.value : "");
+          showToast(Store.lang === "zh" ? `已載入試卷編號 ${state.rndCode}` : `Loaded Paper Code ${state.rndCode}`);
+          render();
+        } else if (act === "rnd-copy-code") {
+          if (state.rndPaper) {
+            navigator.clipboard?.writeText(state.rndPaper.code);
+            showToast(Store.lang === "zh" ? `已複製試卷編號 ${state.rndPaper.code}，學生輸入即可同步相同試卷！` : `Copied Paper Code ${state.rndPaper.code}!`);
+          }
+        } else if (act === "rnd-toggle-all") {
+          const qs = state.rndPaper ? state.rndPaper.questions : [];
+          const allRev = qs.length > 0 && qs.every((q) => state.rndRevealMap[q.id]);
+          qs.forEach((q) => { state.rndRevealMap[q.id] = !allRev; });
+          render();
+        } else if (act === "rnd-print-q") {
+          document.body.classList.add("print-questions-only");
+          window.addEventListener("afterprint", () => document.body.classList.remove("print-questions-only"), { once: true });
+          window.print();
+          setTimeout(() => document.body.classList.remove("print-questions-only"), 1500);
+        } else if (act === "rnd-print-ms") {
+          const qs = state.rndPaper ? state.rndPaper.questions : [];
+          qs.forEach((q) => { state.rndRevealMap[q.id] = true; });
+          document.body.classList.remove("print-questions-only");
+          render();
+          setTimeout(() => window.print(), 250);
         } else if (act === "start-mock") {
           if (state.filterYear === "all") state.filterYear = "2025";
           state.filterTopic = "all";
@@ -1575,6 +1788,37 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             showToast(Store.lang === "zh" ? "已複製 SQL 腳本！" : "SQL copied!");
           }
         }
+      });
+    });
+
+    // Random paper mode selector, per-question reveal, and rubric checkboxes
+    const rndModeSel = document.getElementById("rnd-mode-sel");
+    if (rndModeSel) {
+      rndModeSel.addEventListener("change", () => {
+        generateRandomPaper(rndModeSel.value, state.rndCode);
+        render();
+      });
+    }
+    document.querySelectorAll("[data-rnd-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const qid = btn.dataset.rndToggle;
+        state.rndRevealMap[qid] = !state.rndRevealMap[qid];
+        render();
+      });
+    });
+    document.querySelectorAll("[data-rnd-q]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const qid = cb.dataset.rndQ;
+        const idx = Number(cb.dataset.rndIdx);
+        const cur = state.rndChecked[qid] ? state.rndChecked[qid].slice() : [];
+        if (cb.checked) {
+          if (!cur.includes(idx)) cur.push(idx);
+        } else {
+          const pos = cur.indexOf(idx);
+          if (pos !== -1) cur.splice(pos, 1);
+        }
+        state.rndChecked[qid] = cur;
+        render();
       });
     });
 
