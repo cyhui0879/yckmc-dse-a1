@@ -601,23 +601,29 @@
   // =========================================================================
   // 8. PERCENTAGES (百分法) — 3 Variants (all 4 marks)
   // =========================================================================
+  function discountZh(discPct) {
+    const pay = 100 - discPct;
+    return pay % 10 === 0 ? `${pay / 10} 折` : `${pay} 折`;
+  }
+
   function genPercentagesV0(rng, qnum) {
     const item = rng.pick([{ zh: "計算機", en: "calculator" }, { zh: "背囊", en: "backpack" }, { zh: "運動鞋", en: "pair of sports shoes" }]);
     const cost = rng.pick([160, 200, 240, 250, 300, 400]);
-    const markup = rng.pick([40, 50, 60, 80]), disc = rng.pick([15, 20, 25, 30]);
+    const markup = rng.pick([40, 50, 60, 80]), disc = rng.pick([10, 15, 20, 25, 30]);
     const mp = Math.round(cost * (1 + markup / 100));
     const sp = Math.round(mp * (1 - disc / 100));
     const pct = Math.round(((sp - cost) / cost) * 1000) / 10;
     const thr = rng.pick([5, 10, 15, 20]), agree = pct > thr;
+    const zhe = discountZh(disc);
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "percentages", marks: 4, status: "generated",
-      question_zh: `一件${item.zh}的成本為 $\\$${cost}$。現按高於成本 $${markup}\\%$ 標價，再以 $${disc}\\%$ 折扣售出。\n(a) 求售價。\n(b) 店主宣稱盈利百分率大於 $${thr}\\%$。你是否同意？試解釋你的答案。`,
+      question_zh: `一件${item.zh}的成本為 $\\$${cost}$。現按高於成本 $${markup}\\%$ 標價，再以 ${zhe} 售出。\n(a) 求售價。\n(b) 店主宣稱盈利百分率大於 $${thr}\\%$。你是否同意？試解釋你的答案。`,
       question_en: `The cost of a ${item.en} is $\\$${cost}$. It is marked at $${markup}\\%$ above cost and sold at a $${disc}\\%$ discount.\n(a) Find the selling price.\n(b) The shopkeeper claims the percentage profit is greater than $${thr}\\%$. Do you agree? Explain.`,
       svg: "",
-      solution_zh: `(a) 售價 $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = \\$${sp}$\n(b) 盈利百分率 $= \\dfrac{${sp} - ${cost}}{${cost}} \\times 100\\% = ${pct}\\%$。\n由於 $${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$，${agree ? "同意" : "不同意"}該宣稱。`,
+      solution_zh: `(a) 售價 $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = ${cost}(1 + ${markup}\\%) \\times ${100 - disc}\\% = \\$${sp}$\n(b) 盈利百分率 $= \\dfrac{${sp} - ${cost}}{${cost}} \\times 100\\% = ${pct}\\%$。\n由於 $${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$，${agree ? "同意" : "不同意"}該宣稱。`,
       solution_en: `(a) Selling price $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = \\$${sp}$\n(b) Percentage profit $= ${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$. Therefore, I ${agree ? "agree" : "disagree"}.`,
       rubric: [
-        { code: "1M", pts: 1, zh: `(a) 列式 $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$`, en: `(a) Expression $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$` },
+        { code: "1M", pts: 1, zh: `(a) 列式 $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$（即 ${zhe} 乘 $${100 - disc}\\%$）`, en: `(a) Expression $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$` },
         { code: "1A", pts: 1, zh: `(a) 正確售價 $\\$${sp}$`, en: `(a) Selling price $\\$${sp}$` },
         { code: "1M", pts: 1, zh: `(b) 計算盈利百分率 $${pct}\\%$`, en: `(b) Compute profit % $= ${pct}\\%$` },
         { code: "1A", pts: 1, zh: `(b) 正確結論（${agree ? "同意" : "不同意"}）並顯示理由`, en: `(b) Correct conclusion with reason` }
@@ -650,21 +656,21 @@
 
   function genPercentagesV2(rng, qnum) {
     // Reverse find Marked Price & Cost from Selling Price (2015/2019/2022 classic!)
-    const disc = rng.pick([20, 25]);
+    const disc = rng.pick([10, 20, 25]);
     const profit = rng.pick([20, 25, 50]);
-    const sp = rng.pick([240, 300, 360, 480, 600]);
-    // Ensure mp = sp/(1-disc/100) and cost = sp/(1+profit/100) are exact integers!
+    const sp = rng.pick([360, 540, 720, 900]); // divisible by 0.9, 0.8, 0.75, 1.2, 1.25, 1.5!
     const mp = Math.round(sp / (1 - disc / 100));
     const cost = Math.round(sp / (1 + profit / 100));
+    const zhe = discountZh(disc);
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "percentages", marks: 4, status: "generated",
-      question_zh: `一部耳機以 $${disc}\\%$ 的折扣售出，售價為 $\\$${sp}$。\n(a) 求該耳機的標價。\n(b) 若售出該耳機獲利 $${profit}\\%$，求其成本。`,
+      question_zh: `一部耳機以 ${zhe} 售出，售價為 $\\$${sp}$。\n(a) 求該耳機的標價。\n(b) 若售出該耳機獲利 $${profit}\\%$，求其成本。`,
       question_en: `A pair of headphones is sold at a discount of $${disc}\\%$ for $\\$${sp}$.\n(a) Find the marked price of the headphones.\n(b) If a profit of $${profit}\\%$ is made by selling the headphones, find its cost.`,
       svg: "",
-      solution_zh: `(a) 標價 $= \\dfrac{${sp}}{1 - ${disc}\\%} = \\$${mp}$\n(b) 成本 $= \\dfrac{${sp}}{1 + ${profit}\\%} = \\$${cost}$`,
+      solution_zh: `(a) 標價 $= \\dfrac{${sp}}{${100 - disc}\\%} = \\$${mp}$\n(b) 成本 $= \\dfrac{${sp}}{1 + ${profit}\\%} = \\$${cost}$`,
       solution_en: `(a) Marked price $= \\dfrac{${sp}}{1 - ${disc}\\%} = \\$${mp}$\n(b) Cost $= \\dfrac{${sp}}{1 + ${profit}\\%} = \\$${cost}$`,
       rubric: [
-        { code: "1M", pts: 1, zh: `(a) 列式 $\\dfrac{${sp}}{1 - ${disc}\\%}$`, en: `(a) Expression $\\dfrac{${sp}}{1 - ${disc}\\%}$` },
+        { code: "1M", pts: 1, zh: `(a) 列式 $\\dfrac{${sp}}{${100 - disc}\\%}$（或 $\\dfrac{${sp}}{1 - ${disc}\\%}$）`, en: `(a) Expression $\\dfrac{${sp}}{1 - ${disc}\\%}$` },
         { code: "1A", pts: 1, zh: `(a) 正確標價 $\\$${mp}$`, en: `(a) Marked price $\\$${mp}$` },
         { code: "1M", pts: 1, zh: `(b) 列式 $\\dfrac{${sp}}{1 + ${profit}\\%}$`, en: `(b) Expression $\\dfrac{${sp}}{1 + ${profit}\\%}$` },
         { code: "1A", pts: 1, zh: `(b) 正確成本 $\\$${cost}$`, en: `(b) Cost $\\$${cost}$` }
