@@ -284,80 +284,92 @@
   }
 
   // =========================================================================
-  // 4. ALGEBRAIC FRACTIONS (代數分式) — 3 Variants (all 3 marks)
+  // 4. ALGEBRAIC FRACTIONS (代數分式) — 3 Variants (all 3 marks, strictly degree-1 denominators)
   // =========================================================================
   function genAlgFracV0(rng, qnum) {
+    // Subtraction of two distinct linear-denominator fractions: a/(pv + q) - b/(rv - s)
     const v = rng.pick(["x", "k", "m"]);
-    const a = rng.int(2, 5), b = rng.int(1, 4), p = rng.int(1, 3), q = rng.int(2, 6), r = rng.int(1, 3), s = rng.int(2, 6);
+    const a = rng.int(2, 5), b = rng.int(1, 4), p = rng.int(1, 3), r = rng.int(1, 3);
+    const q = rng.pick([2, 3, 4, 5, 6].filter((x) => gcd(p, x) === 1));
+    const s = rng.pick([2, 3, 4, 5, 6].filter((x) => gcd(r, x) === 1));
     const numV = a * r - b * p, numC = -a * s - b * q;
     const pS = p === 1 ? "" : p, rS = r === 1 ? "" : r;
     const expr = `\\dfrac{${a}}{${pS}${v} + ${q}} - \\dfrac{${b}}{${rS}${v} - ${s}}`;
     const numExpr = (numV === 0 ? `${numC}` : `${signedTerm(numV, v, true)}${signedTerm(numC, "", false)}`).trim();
     const ans = `\\dfrac{${numExpr}}{(${pS}${v} + ${q})(${rS}${v} - ${s})}`;
+    const arStr = a * r === 1 ? v : `${a * r}${v}`;
+    const bpStr = b * p === 1 ? v : `${b * p}${v}`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "alg_frac", marks: 3, status: "generated",
       question_zh: `化簡 $${expr}$。`,
       question_en: `Simplify $${expr}$.`,
       svg: "",
-      solution_zh: `$$${expr} = \\dfrac{${a}(${rS}${v} - ${s}) - ${b}(${pS}${v} + ${q})}{(${pS}${v} + ${q})(${rS}${v} - ${s})} = ${ans}$$`,
-      solution_en: `$$${expr} = \\dfrac{${a}(${rS}${v} - ${s}) - ${b}(${pS}${v} + ${q})}{(${pS}${v} + ${q})(${rS}${v} - ${s})} = ${ans}$$`,
+      solution_zh: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${rS}${v} - ${s}) - ${b}(${pS}${v} + ${q})}{(${pS}${v} + ${q})(${rS}${v} - ${s})} \\\\ &= \\dfrac{${arStr} - ${a * s} - ${bpStr} - ${b * q}}{(${pS}${v} + ${q})(${rS}${v} - ${s})} \\\\ &= ${ans}\\end{aligned}$$`,
+      solution_en: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${rS}${v} - ${s}) - ${b}(${pS}${v} + ${q})}{(${pS}${v} + ${q})(${rS}${v} - ${s})} \\\\ &= \\dfrac{${arStr} - ${a * s} - ${bpStr} - ${b * q}}{(${pS}${v} + ${q})(${rS}${v} - ${s})} \\\\ &= ${ans}\\end{aligned}$$`,
       rubric: [
-        { code: "1M", pts: 1, zh: `正確通分`, en: `Correct common denominator` },
-        { code: "1M", pts: 1, zh: `正確展開分子並處理減號`, en: `Expand numerator correctly` },
+        { code: "1M", pts: 1, zh: `正確通分（公分母 $(${pS}${v} + ${q})(${rS}${v} - ${s})$）`, en: `Correct common denominator $(${pS}${v} + ${q})(${rS}${v} - ${s})$` },
+        { code: "1M", pts: 1, zh: `正確展開分子並處理減號`, en: `Expand numerator correctly with minus sign` },
         { code: "1A", pts: 1, zh: `正確答案 $${ans}$`, en: `Correct answer $${ans}$` }
       ]
     };
   }
 
   function genAlgFracV1(rng, qnum) {
-    // Addition with linear numerator: (x + a)/(x - p) + b/(x + q)
-    const a = rng.int(1, 5), b = rng.int(2, 5), p = rng.int(2, 5), q = rng.int(2, 5);
-    // Numerator = (x+a)(x+q) + b(x-p) = x^2 + (a+q+b)x + (a*q - b*p)
-    const c1 = a + q + b, c0 = a * q - b * p;
-    const expr = `\\dfrac{x + ${a}}{x - ${p}} + \\dfrac{${b}}{x + ${q}}`;
-    const numStr = `x^2 + ${c1}x ${signedTerm(c0, "", false)}`;
-    const ans = `\\dfrac{${numStr}}{(x - ${p})(x + ${q})}`;
+    // Classic HKDSE 2022-Q3 style: Addition with linear denominators where constant terms cancel!
+    const v = rng.pick(["k", "x", "h", "d"]);
+    const [a, b] = rng.pick([[2, 3], [3, 2], [3, 4], [4, 3], [2, 5], [5, 2]]);
+    const m = rng.pick([2, 3]);
+    const q = a * m, s = b * m; // ensures a*s - b*q = 0
+    const p = rng.pick([1, 2, 3, 5].filter((x) => gcd(x, q) === 1));
+    const r = rng.pick([2, 3, 4, 5, 7].filter((x) => gcd(x, s) === 1));
+    const pS = p === 1 ? "" : p, rS = r === 1 ? "" : r;
+    const sumV = a * r + b * p;
+    const expr = `\\dfrac{${a}}{${pS}${v} - ${q}} + \\dfrac{${b}}{${rS}${v} + ${s}}`;
+    const ans = `\\dfrac{${sumV}${v}}{(${pS}${v} - ${q})(${rS}${v} + ${s})}`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "alg_frac", marks: 3, status: "generated",
       question_zh: `化簡 $${expr}$。`,
       question_en: `Simplify $${expr}$.`,
       svg: "",
-      solution_zh: `$$\\begin{aligned}${expr} &= \\dfrac{(x + ${a})(x + ${q}) + ${b}(x - ${p})}{(x - ${p})(x + ${q})} \\\\ &= \\dfrac{x^2 + ${a + q}x + ${a * q} + ${b}x - ${b * p}}{(x - ${p})(x + ${q})} \\\\ &= ${ans}\\end{aligned}$$`,
-      solution_en: `$$\\begin{aligned}${expr} &= \\dfrac{(x + ${a})(x + ${q}) + ${b}(x - ${p})}{(x - ${p})(x + ${q})} \\\\ &= \\dfrac{x^2 + ${a + q}x + ${a * q} + ${b}x - ${b * p}}{(x - ${p})(x + ${q})} \\\\ &= ${ans}\\end{aligned}$$`,
+      solution_zh: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${rS}${v} + ${s}) + ${b}(${pS}${v} - ${q})}{(${pS}${v} - ${q})(${rS}${v} + ${s})} \\\\ &= \\dfrac{${a * r}${v} + ${a * s} + ${b * p}${v} - ${b * q}}{(${pS}${v} - ${q})(${rS}${v} + ${s})} \\\\ &= ${ans}\\end{aligned}$$`,
+      solution_en: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${rS}${v} + ${s}) + ${b}(${pS}${v} - ${q})}{(${pS}${v} - ${q})(${rS}${v} + ${s})} \\\\ &= \\dfrac{${a * r}${v} + ${a * s} + ${b * p}${v} - ${b * q}}{(${pS}${v} - ${q})(${rS}${v} + ${s})} \\\\ &= ${ans}\\end{aligned}$$`,
       rubric: [
-        { code: "1M", pts: 1, zh: `正確通分（公分母 $(x-${p})(x+${q})$）`, en: `Common denominator $(x-${p})(x+${q})$` },
-        { code: "1M", pts: 1, zh: `正確展開分子同類項`, en: `Expand numerator correctly` },
+        { code: "1M", pts: 1, zh: `正確通分（公分母 $(${pS}${v} - ${q})(${rS}${v} + ${s})$）`, en: `Common denominator $(${pS}${v} - ${q})(${rS}${v} + ${s})$` },
+        { code: "1M", pts: 1, zh: `正確展開分子並合併同類項`, en: `Expand numerator and combine like terms` },
         { code: "1A", pts: 1, zh: `正確答案 $${ans}$`, en: `Correct answer $${ans}$` }
       ]
     };
   }
 
   function genAlgFracV2(rng, qnum) {
-    // Difference of squares denominator simplification: a/(x^2 - p^2) + b/(x - p) = (a + b(x+p))/(x^2-p^2) -> pick a,b so no cancel OR clean cancel!
-    // Make it cleanly simplify! Choose (2x + k)/(x^2 - p^2) - 1/(x - p) = (2x + k - (x + p))/((x-p)(x+p)) = (x + k - p)/((x-p)(x+p))
-    // Set k = 2p -> numerator = x + p -> CANCELS (x + p) leaving 1/(x - p)!! Classic DSE cancellation trick!
-    const p = rng.int(2, 7);
-    const m = rng.int(2, 4);
-    // m*x + m*p -> wait: (m*x + (m-1)*p) / (x^2 - p^2) - (m-1)/(x - p) = (m*x + (m-1)*p - (m-1)(x + p))/((x-p)(x+p)) = x / ((x-p)(x+p))
-    // Even cleaner: ((m+1)x + m*p)/(x^2 - p^2) - m/(x - p) = (x + m*p - m*p) = x -> Wait: want (x+p) to cancel!
-    // Let num1 = (m+1)x + (m+1)p - ... try: (2x + 3p)/(x^2 - p^2) - 1/(x - p) = (2x + 3p - x - p)/((x-p)(x+p)) = (x + 2p)...
-    // Set num1 = (m+1)x + (m+1)p? No: (m+1)x + (m+1)p - m(x+p) = x + p -> CANCELS (x+p) -> 1/(x-p)!
-    // Even better: ((m+k)x + (m+k)p)/(x^2-p^2) - m/(x-p) -> k(x+p)/((x-p)(x+p)) = k/(x-p)!
-    const k = rng.int(2, 5);
-    const A = m + k;
-    const B = m * p + k * p;
-    const expr = `\\dfrac{${A}x + ${B}}{x^2 - ${p * p}} - \\dfrac{${m}}{x - ${p}}`;
-    const ans = `\\dfrac{${k}}{x - ${p}}`;
+    // Classic HKDSE 2016-Q3 style: Reversed linear denominator (s - rv) where variable terms cancel!
+    const v = rng.pick(["x", "h", "d", "m"]);
+    const [a, b] = rng.pick([[2, 3], [3, 2], [2, 5], [3, 4], [4, 3]]);
+    const mult = rng.pick([1, 2]);
+    const p = a * mult, r = b * mult; // ensures a*r = b*p so variable terms cancel cleanly
+    const q = rng.pick([3, 5, 7, 9].filter((x) => gcd(p, x) === 1));
+    const s = rng.pick([1, 2, 3, 5, 7].filter((x) => gcd(r, x) === 1 && a * x !== b * q));
+    const pS = p === 1 ? "" : p, rS = r === 1 ? "" : r;
+    const expr = `\\dfrac{${a}}{${pS}${v} - ${q}} + \\dfrac{${b}}{${s} - ${rS}${v}}`;
+    const diffC = a * s - b * q;
+    const isNeg = diffC < 0;
+    const C = Math.abs(diffC);
+    const ans = isNeg
+      ? `\\dfrac{${C}}{(${pS}${v} - ${q})(${rS}${v} - ${s})}`
+      : `\\dfrac{${C}}{(${pS}${v} - ${q})(${s} - ${rS}${v})}`;
+    const finalStep = isNeg
+      ? `\\\\ &= \\dfrac{-${C}}{(${pS}${v} - ${q})(${s} - ${rS}${v})} \\\\ &= ${ans}`
+      : `\\\\ &= ${ans}`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "alg_frac", marks: 3, status: "generated",
       question_zh: `化簡 $${expr}$。`,
       question_en: `Simplify $${expr}$.`,
       svg: "",
-      solution_zh: `$$\\begin{aligned}${expr} &= \\dfrac{${A}x + ${B} - ${m}(x + ${p})}{(x - ${p})(x + ${p})} \\\\ &= \\dfrac{${k}x + ${k * p}}{(x - ${p})(x + ${p})} \\\\ &= \\dfrac{${k}(x + ${p})}{(x - ${p})(x + ${p})} = ${ans}\\end{aligned}$$`,
-      solution_en: `$$\\begin{aligned}${expr} &= \\dfrac{${A}x + ${B} - ${m}(x + ${p})}{(x - ${p})(x + ${p})} \\\\ &= \\dfrac{${k}x + ${k * p}}{(x - ${p})(x + ${p})} \\\\ &= \\dfrac{${k}(x + ${p})}{(x - ${p})(x + ${p})} = ${ans}\\end{aligned}$$`,
+      solution_zh: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${s} - ${rS}${v}) + ${b}(${pS}${v} - ${q})}{(${pS}${v} - ${q})(${s} - ${rS}${v})} \\\\ &= \\dfrac{${a * s} - ${a * r}${v} + ${b * p}${v} - ${b * q}}{(${pS}${v} - ${q})(${s} - ${rS}${v})} ${finalStep}\\end{aligned}$$`,
+      solution_en: `$$\\begin{aligned}${expr} &= \\dfrac{${a}(${s} - ${rS}${v}) + ${b}(${pS}${v} - ${q})}{(${pS}${v} - ${q})(${s} - ${rS}${v})} \\\\ &= \\dfrac{${a * s} - ${a * r}${v} + ${b * p}${v} - ${b * q}}{(${pS}${v} - ${q})(${s} - ${rS}${v})} ${finalStep}\\end{aligned}$$`,
       rubric: [
-        { code: "1M", pts: 1, zh: `因式分解分母 $x^2 - ${p * p} = (x-${p})(x+${p})$ 並通分`, en: `Factorize $x^2 - ${p * p}$ and combine fractions` },
-        { code: "1M", pts: 1, zh: `化簡分子並抽公因式 $${k}(x + ${p})$ 約簡`, en: `Factorize numerator $${k}(x + ${p})$ and cancel` },
+        { code: "1M", pts: 1, zh: `正確通分（公分母 $(${pS}${v} - ${q})(${s} - ${rS}${v})$ 或 $(${pS}${v} - ${q})(${rS}${v} - ${s})$）`, en: `Correct common denominator $(${pS}${v} - ${q})(${s} - ${rS}${v})$ or $(${pS}${v} - ${q})(${rS}${v} - ${s})$` },
+        { code: "1M", pts: 1, zh: `正確展開分子並抵銷 $${v}$ 項`, en: `Expand numerator and cancel the $${v}$ terms` },
         { code: "1A", pts: 1, zh: `最簡答案 $${ans}$`, en: `Simplified answer $${ans}$` }
       ]
     };
