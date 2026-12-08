@@ -182,7 +182,18 @@
     return { totalDone, earned, full, avgPct, byTopic, weakTopics, attempts };
   }
 
-  function getTabsForRole(role) {
+  function isGuestUser(u) {
+    return !!(u && (u.role === "guest" || String(u.username || "").toLowerCase() === "guest"));
+  }
+
+  function getTabsForRole(role, user) {
+    if (isGuestUser(user)) {
+      return [
+        { id: "matrix", label: t("nav_matrix") },
+        { id: "practice", label: t("nav_practice") },
+        { id: "random", label: t("nav_random") }
+      ];
+    }
     if (role === "admin") {
       return [
         { id: "teachers", label: t("nav_teachers") },
@@ -278,8 +289,10 @@
 
   function renderHeader() {
     const u = state.user;
-    const roleClass = u.role === "admin" ? "role-admin" : u.role === "teacher" ? "role-teacher" : "role-student";
-    const tabs = getTabsForRole(u.role);
+    const guest = isGuestUser(u);
+    const roleClass = guest ? "role-guest" : u.role === "admin" ? "role-admin" : u.role === "teacher" ? "role-teacher" : "role-student";
+    const roleLabel = guest ? t("role_guest") : t("role_" + u.role);
+    const tabs = getTabsForRole(u.role, u);
     return `
       <header class="app-header">
         <div class="header-inner">
@@ -297,7 +310,7 @@
             ${Store.isCloudMode() ? `<button class="btn btn-sm btn-ghost-light" data-action="pull-cloud" title="${Store.lang === "zh" ? "重新整理雲端最新進度" : "Refresh Cloud Data"}">🔄 ${Store.lang === "zh" ? "同步" : "Sync"}</button>` : ""}
             <button class="btn btn-sm btn-ghost-light" data-action="toggle-lang">🌐 ${t("langToggle")}</button>
             <div class="user-pill">
-              <span class="role-tag ${roleClass}">${t("role_" + u.role)}</span>
+              <span class="role-tag ${roleClass}">${roleLabel}</span>
               <strong>${esc(u.display_name)}</strong>
               <span class="mono" style="opacity:.75;font-size:11.5px;">(${esc(u.username)})</span>
             </div>
@@ -1602,7 +1615,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     const q = (state.admSearch || "").trim().toLowerCase();
     return Store.users
       .filter((u) => {
-        if (u.role === "admin") return false;
+        if (u.role === "admin" || isGuestUser(u)) return false;
         if (state.admRoleFilter === "student" && u.role !== "student") return false;
         if (state.admClassFilter !== "all" && (u.class_name || "") !== state.admClassFilter) return false;
         if (q) {
@@ -1754,6 +1767,9 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
   }
 
   function renderMain() {
+    if (isGuestUser(state.user) && !["matrix", "practice", "random"].includes(state.tab)) {
+      state.tab = "matrix";
+    }
     switch (state.tab) {
       case "matrix": return renderMatrixView();
       case "notes": return renderNotesView();

@@ -18,6 +18,7 @@ window.YCKMC_I18N = {
     role_admin: "系統管理員",
     role_teacher: "科任老師",
     role_student: "中六學生",
+    role_guest: "訪客",
     // Nav tabs
     nav_matrix: "歷屆矩陣總覽",
     nav_notes: "課題溫習重點",
@@ -186,6 +187,7 @@ window.YCKMC_I18N = {
     role_admin: "System Admin",
     role_teacher: "Subject Teacher",
     role_student: "S6 Student",
+    role_guest: "Guest",
     nav_matrix: "2012–2026 Matrix",
     nav_notes: "Revision Notes",
     nav_practice: "Practice Studio",

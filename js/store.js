@@ -354,7 +354,7 @@
 
     getAllStudents() {
       return this.users
-        .filter((u) => u.role === "student")
+        .filter((u) => u.role === "student" && u.username.toLowerCase() !== "guest")
         .sort((a, b) => (a.class_name || "").localeCompare(b.class_name || "") || (a.seat_no || 0) - (b.seat_no || 0));
     },
 
@@ -431,7 +431,7 @@
 
       for (let i = 0; i < this.users.length; i++) {
         const u = this.users[i];
-        if (u.role !== "student") continue;
+        if (u.role !== "student" || u.username.toLowerCase() === "guest") continue;
         if (targetSet && !targetSet.has(u.username.toLowerCase())) continue;
         const wrapped = await Crypto.wrapCMKForUser(u.username, pwd, this.activeCMK, 30000);
         this.users[i] = {
@@ -600,7 +600,7 @@
       };
       this.attempts[record.id] = record;
       this._saveLocalAttempts();
-      if (this.sbClient) {
+      if (this.sbClient && String(username || "").toLowerCase() !== "guest") {
         await this.sbClient.from("yckmc_attempts").upsert([record], { onConflict: "id" });
       }
       return record;

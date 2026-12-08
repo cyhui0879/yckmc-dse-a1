@@ -270,6 +270,7 @@ textarea.form-control { resize: vertical; min-height: 82px; }
 .role-admin { background: #fef3c7; color: #92400e; }
 .role-teacher { background: #dbeafe; color: #1e40af; }
 .role-student { background: #d1fae5; color: #065f46; }
+.role-guest { background: #f3e8ff; color: #6b21a8; }
 
 .sync-badge {
   display: inline-flex;
