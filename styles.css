@@ -597,13 +597,15 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   background: #fcfdff;
   border: 1px solid var(--slate-200);
   border-radius: var(--radius-sm);
-  display: flex;
-  justify-content: center;
+  display: block;
+  text-align: center;
+  overflow-x: auto;
 }
 .q-svg {
+  display: block;
+  margin: 0 auto;
   max-width: 100%;
   max-height: 270px;
-  width: auto;
   height: auto;
 }
 

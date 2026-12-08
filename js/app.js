@@ -101,6 +101,29 @@
     document.body.appendChild(div);
   }
 
+  function renderQuestionSvg(svgStr) {
+    const raw = String(svgStr || "").trim();
+    if (!raw) return "";
+    let out = raw;
+    const vbMatch = raw.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+    if (vbMatch && /^<svg\b/i.test(raw)) {
+      const vw = parseFloat(vbMatch[1]) || 320;
+      const vh = parseFloat(vbMatch[2]) || 200;
+      const scale = Math.min(1.2, 540 / vw, 265 / vh);
+      const dispW = Math.max(120, Math.round(vw * scale));
+      const dispH = Math.max(70, Math.round(vh * scale));
+      const hasW = /^<svg\b[^>]*\bwidth\s*=/i.test(raw);
+      const hasH = /^<svg\b[^>]*\bheight\s*=/i.test(raw);
+      const hasPAR = /^<svg\b[^>]*\bpreserveAspectRatio\s*=/i.test(raw);
+      const extra =
+        (hasW ? "" : ` width="${dispW}"`) +
+        (hasH ? "" : ` height="${dispH}"`) +
+        (hasPAR ? "" : ` preserveAspectRatio="xMidYMid meet"`);
+      if (extra) out = raw.replace(/^<svg\b/i, `<svg${extra}`);
+    }
+    return `<div class="q-svg-wrap">${out}</div>`;
+  }
+
   function getTopicById(id) {
     return (window.YCKMC_TOPICS || []).find((tp) => tp.id === id) || { id, zh: id, en: id };
   }
@@ -655,7 +678,7 @@
 
                 <div class="q-body">${formatRichText(isZh ? current.question_zh : current.question_en)}</div>
 
-                ${current.svg ? `<div class="q-svg-wrap">${current.svg}</div>` : ""}
+                ${renderQuestionSvg(current.svg)}
 
                 <div class="form-group no-print" style="margin-top:20px;">
                   <label for="q-scratchpad">${t("scratchpadLabel")}</label>
@@ -1567,7 +1590,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             </div>
 
             <div class="q-body">${formatRichText(isZh ? q.question_zh : q.question_en)}</div>
-            ${q.svg ? `<div class="q-svg-wrap">${q.svg}</div>` : ""}
+            ${renderQuestionSvg(q.svg)}
             <div class="rnd-working-space"></div>
 
             <div class="no-print" style="margin-top:14px;display:flex;justify-content:flex-end;">
