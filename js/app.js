@@ -2205,8 +2205,21 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         const class_name = document.getElementById("tc-cls-" + uname).value.trim();
         const active = document.getElementById("tc-act-" + uname).value === "true";
         const newPwd = document.getElementById("tc-pwd-" + uname).value.trim();
-        await Store.updateUser(uname, { display_name, class_name, active }, newPwd);
-        showToast(Store.lang === "zh" ? `已儲存 ${uname} 設定！` : `Saved ${uname}!`);
+        if (newPwd && newPwd.length < 4) {
+          alert(Store.lang === "zh" ? "新密碼至少需要 4 個字元。" : "New password must be at least 4 characters.");
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = Store.lang === "zh" ? "🔐 儲存中…" : "🔐 Saving...";
+        try {
+          await Store.updateUser(uname, { display_name, class_name, active }, newPwd);
+          const extra = !Store.isCloudMode() && newPwd
+            ? (Store.lang === "zh" ? "（提示：目前為本機模式，跨裝置生效需於「雲端同步」接駁 Supabase）" : " (Local Mode: connect Supabase for cross-device sync)")
+            : "";
+          showToast((Store.lang === "zh" ? `已儲存 ${uname}${newPwd ? " 並更新密碼" : ""}！` : `Saved ${uname}!`) + extra);
+        } catch (err) {
+          alert("Save failed: " + err.message);
+        }
         render();
       });
     });
