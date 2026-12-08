@@ -475,12 +475,12 @@
       question_zh: `某商店售賣${sc.aZ}及${sc.bZ}，單價分別為 $\\$${pA}$ 及 $\\$${pB}$。已知共售出 $${totQty}$ ${sc.u}，總收入為 $\\$${totCost}$。求售出${sc.aZ}的數目。`,
       question_en: `A shop sells ${sc.aE} and ${sc.bE} at $\\$${pA}$ and $\\$${pB}$ each respectively. A total of $${totQty}$ items are sold for $\\$${totCost}$. Find the number of ${sc.aE} sold.`,
       svg: "",
-      solution_zh: `設 $x$ 及 $y$ 分別為${sc.aZ}及${sc.bZ}的數目。\n$$\\begin{cases} x + y = ${totQty} \\\\ ${pA}x + ${pB}y = ${totCost} \\end{cases}$$\n解得 $x = ${x}$。因此，售出${sc.aZ}的數目為 $${x}$。`,
-      solution_en: `Let $x$ and $y$ be the numbers of ${sc.aE} and ${sc.bE} respectively.\n$$\\begin{cases} x + y = ${totQty} \\\\ ${pA}x + ${pB}y = ${totCost} \\end{cases}$$\nSolving gives $x = ${x}$.`,
+      solution_zh: `設 $x$ 及 $y$ 分別為${sc.aZ}及${sc.bZ}的數目。\n$$\\begin{cases} x + y = ${totQty} & \\cdots (1) \\\\ ${pA}x + ${pB}y = ${totCost} & \\cdots (2) \\end{cases}$$\n由 $(1)$ 得 $y = ${totQty} - x$，代入 $(2)$ 消去 $y$：\n$$\\begin{aligned}${pA}x + ${pB}(${totQty} - x) &= ${totCost} \\\\ ${pA - pB}x &= ${totCost - pB * totQty} \\\\ x &= ${x}\\end{aligned}$$\n因此，售出${sc.aZ}的數目為 $${x}$。`,
+      solution_en: `Let $x$ and $y$ be the numbers of ${sc.aE} and ${sc.bE} respectively.\n$$\\begin{cases} x + y = ${totQty} & \\cdots (1) \\\\ ${pA}x + ${pB}y = ${totCost} & \\cdots (2) \\end{cases}$$\nFrom $(1)$, $y = ${totQty} - x$. Substituting into $(2)$ to eliminate $y$:\n$$\\begin{aligned}${pA}x + ${pB}(${totQty} - x) &= ${totCost} \\\\ ${pA - pB}x &= ${totCost - pB * totQty} \\\\ x &= ${x}\\end{aligned}$$\nThus, the number of ${sc.aE} sold is $${x}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `列出方程 $x + y = ${totQty}$（未定義變數扣 $pp\\text{-}1$）`, en: `Equation $x + y = ${totQty}$` },
         { code: "1A", pts: 1, zh: `列出方程 $${pA}x + ${pB}y = ${totCost}$`, en: `Equation $${pA}x + ${pB}y = ${totCost}$` },
-        { code: "1M", pts: 1, zh: `消元／代入法求解`, en: `Solve by elimination/substitution` },
+        { code: "1M", pts: 1, zh: `消去其中一個未知數得出單一未知數方程（例如 $${pA}x + ${pB}(${totQty} - x) = ${totCost}$ 或 $${pA - pB}x = ${totCost - pB * totQty}$）`, en: `Eliminate one unknown to form a linear equation in one unknown (e.g. $${pA}x + ${pB}(${totQty} - x) = ${totCost}$)` },
         { code: "1A", pts: 1, zh: `正確答案 $${x}$`, en: `Correct answer $${x}$` }
       ]
     };
@@ -498,12 +498,12 @@
       question_zh: `志明與美玲共有 $${total}$ 張貼紙。若志明把 $${k}$ 張貼紙送給美玲，兩人擁有的貼紙數目便會相同。求志明原有貼紙的數目。`,
       question_en: `Peter and Mary have a total of $${total}$ stickers. If Peter gives $${k}$ stickers to Mary, they will have the same number of stickers. Find the original number of stickers owned by Peter.`,
       svg: "",
-      solution_zh: `設 $x$ 及 $y$ 分別為志明及美玲原有貼紙的數目。\n$$\\begin{cases} x + y = ${total} \\\\ x - ${k} = y + ${k} \\end{cases}$$\n由第二式得 $y = x - ${2 * k}$，代入第一式得 $2x - ${2 * k} = ${total} \\implies x = ${x}$。\n因此，志明原有 $${x}$ 張貼紙。`,
-      solution_en: `Let $x$ and $y$ be the original numbers of stickers owned by Peter and Mary respectively.\n$$\\begin{cases} x + y = ${total} \\\\ x - ${k} = y + ${k} \\end{cases}$$\nSolving gives $x = ${x}$.`,
+      solution_zh: `設 $x$ 及 $y$ 分別為志明及美玲原有貼紙的數目。\n$$\\begin{cases} x + y = ${total} & \\cdots (1) \\\\ x - ${k} = y + ${k} & \\cdots (2) \\end{cases}$$\n由 $(2)$ 得 $y = x - ${2 * k}$，代入 $(1)$ 消去 $y$：\n$$\\begin{aligned}x + (x - ${2 * k}) &= ${total} \\\\ 2x &= ${total + 2 * k} \\\\ x &= ${x}\\end{aligned}$$\n因此，志明原有 $${x}$ 張貼紙。`,
+      solution_en: `Let $x$ and $y$ be the original numbers of stickers owned by Peter and Mary respectively.\n$$\\begin{cases} x + y = ${total} & \\cdots (1) \\\\ x - ${k} = y + ${k} & \\cdots (2) \\end{cases}$$\nFrom $(2)$, $y = x - ${2 * k}$. Substituting into $(1)$ to eliminate $y$:\n$$\\begin{aligned}x + (x - ${2 * k}) &= ${total} \\\\ 2x &= ${total + 2 * k} \\\\ x &= ${x}\\end{aligned}$$\nThus, Peter originally had $${x}$ stickers.`,
       rubric: [
         { code: "1A", pts: 1, zh: `列出 $x + y = ${total}$`, en: `Formulate $x + y = ${total}$` },
         { code: "1A", pts: 1, zh: `列出轉移關係 $x - ${k} = y + ${k}$`, en: `Formulate transfer equation $x - ${k} = y + ${k}$` },
-        { code: "1M", pts: 1, zh: `正確代入／消元求解`, en: `Solve simultaneously` },
+        { code: "1M", pts: 1, zh: `消去其中一個未知數得出單一未知數方程（例如 $x + (x - ${2 * k}) = ${total}$ 或 $2x - ${2 * k} = ${total}$）`, en: `Eliminate one unknown to form a linear equation in one unknown (e.g. $x + (x - ${2 * k}) = ${total}$)` },
         { code: "1A", pts: 1, zh: `正確答案 $${x}$`, en: `Correct answer $${x}$` }
       ]
     };
@@ -522,12 +522,12 @@
       question_zh: `某錢箱內只有 $\\$2$ 硬幣及 $\\$5$ 硬幣，兩者的數目之比為 $${p} : ${q}$。已知該錢箱內硬幣的總值為 $\\$${val}$。求錢箱內硬幣的總數。`,
       question_en: `A piggy bank contains only $\\$2$ coins and $\\$5$ coins. The ratio of the number of $\\$2$ coins to the number of $\\$5$ coins is $${p} : ${q}$. If the total value of the coins is $\\$${val}$, find the total number of coins in the piggy bank.`,
       svg: "",
-      solution_zh: `設 $x$ 及 $y$ 分別為 $\\$2$ 及 $\\$5$ 硬幣的數目。\n$$\\begin{cases} \\dfrac{x}{y} = \\dfrac{${p}}{${q}} \\\\ 2x + 5y = ${val} \\end{cases}$$\n由第一式得 $x = \\dfrac{${p}}{${q}}y$，代入第二式得 $y = ${y}$ 及 $x = ${x}$。\n硬幣總數 $= ${x} + ${y} = ${tot}$。`,
-      solution_en: `Let $x$ and $y$ be the numbers of $\\$2$ and $\\$5$ coins respectively.\n$$\\begin{cases} \\dfrac{x}{y} = \\dfrac{${p}}{${q}} \\\\ 2x + 5y = ${val} \\end{cases}$$\nSolving gives $x = ${x}$ and $y = ${y}$. Total coins $= ${tot}$.`,
+      solution_zh: `設 $x$ 及 $y$ 分別為 $\\$2$ 及 $\\$5$ 硬幣的數目。\n$$\\begin{cases} \\dfrac{x}{y} = \\dfrac{${p}}{${q}} & \\cdots (1) \\\\ 2x + 5y = ${val} & \\cdots (2) \\end{cases}$$\n由 $(1)$ 得 $x = \\dfrac{${p}}{${q}}y$，代入 $(2)$ 消去 $x$：\n$$\\begin{aligned}2\\left(\\dfrac{${p}}{${q}}y\\right) + 5y &= ${val} \\\\ \\dfrac{${2 * p + 5 * q}}{${q}}y &= ${val} \\\\ y &= ${y}\\end{aligned}$$\n代回得 $x = \\dfrac{${p}}{${q}}(${y}) = ${x}$，故硬幣總數 $= ${x} + ${y} = ${tot}$。`,
+      solution_en: `Let $x$ and $y$ be the numbers of $\\$2$ and $\\$5$ coins respectively.\n$$\\begin{cases} \\dfrac{x}{y} = \\dfrac{${p}}{${q}} & \\cdots (1) \\\\ 2x + 5y = ${val} & \\cdots (2) \\end{cases}$$\nFrom $(1)$, $x = \\dfrac{${p}}{${q}}y$. Substituting into $(2)$ to eliminate $x$:\n$$\\begin{aligned}2\\left(\\dfrac{${p}}{${q}}y\\right) + 5y &= ${val} \\\\ \\dfrac{${2 * p + 5 * q}}{${q}}y &= ${val} \\\\ y &= ${y}\\end{aligned}$$\nHence $x = ${x}$, and total number of coins $= ${x} + ${y} = ${tot}$.`,
       rubric: [
-        { code: "1A", pts: 1, zh: `列出比例關係 $\\frac{x}{y} = \\frac{${p}}{${q}}$（或設 $${p}k, ${q}k$）`, en: `Ratio equation $\\frac{x}{y} = \\frac{${p}}{${q}}$` },
+        { code: "1A", pts: 1, zh: `列出比例關係 $\\dfrac{x}{y} = \\dfrac{${p}}{${q}}$（或設 $${p}k, ${q}k$）`, en: `Ratio equation $\\dfrac{x}{y} = \\dfrac{${p}}{${q}}$` },
         { code: "1A", pts: 1, zh: `列出總值方程 $2x + 5y = ${val}$`, en: `Value equation $2x + 5y = ${val}$` },
-        { code: "1M", pts: 1, zh: `求解得 $x = ${x}, y = ${y}$ 並相加`, en: `Solve for $x, y$ and sum` },
+        { code: "1M", pts: 1, zh: `消去其中一個未知數得出單一未知數方程（例如 $2\\left(\\dfrac{${p}}{${q}}y\\right) + 5y = ${val}$ 或 $2(${p}k) + 5(${q}k) = ${val}$）`, en: `Eliminate one unknown to form a linear equation in one unknown (e.g. $2\\left(\\dfrac{${p}}{${q}}y\\right) + 5y = ${val}$)` },
         { code: "1A", pts: 1, zh: `正確硬幣總數 $${tot}$`, en: `Correct total $${tot}$` }
       ]
     };
@@ -916,7 +916,7 @@
       solution_en: `(a) Let $C = k_1 + k_2 n$ ($k_1, k_2 \\neq 0$).\n$$\\begin{cases} k_1 + ${n1}k_2 = ${c1} \\\\ k_1 + ${n2}k_2 = ${c2} \\end{cases} \\implies k_1 = ${k1},\\; k_2 = ${k2}$$\nWhen $n = ${n3}$, $C = ${k1} + ${k2}(${n3}) = \\$${c3}$.\n(b) $${k1} + ${k2}n = ${c4} \\implies ${k2}n = ${c4 - k1} \\implies n = ${n4}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 設 $C = k_1 + k_2 n$（非零常數）`, en: `(a) $C = k_1 + k_2 n$ (non-zero constants)` },
-        { code: "1M", pts: 1, zh: `(a) 解得 $k_1 = ${k1}, k_2 = ${k2}$`, en: `(a) Solve $k_1 = ${k1}, k_2 = ${k2}$` },
+        { code: "1M", pts: 1, zh: `(a) 代入已知值列聯立方程並消去 $k_1$ 或 $k_2$（解得 $k_1 = ${k1}, k_2 = ${k2}$）`, en: `(a) Substitute given values and eliminate $k_1$ or $k_2$ ($k_1 = ${k1}, k_2 = ${k2}$)` },
         { code: "1A", pts: 1, zh: `(a) $\\$${c3}$`, en: `(a) $\\$${c3}$` },
         { code: "1M", pts: 1, zh: `(b) 列式 $${k1} + ${k2}n = ${c4}$`, en: `(b) Formulate $${k1} + ${k2}n = ${c4}$` },
         { code: "1A", pts: 1, zh: `(b) $n = ${n4}$`, en: `(b) $n = ${n4}$` }
@@ -940,7 +940,7 @@
       solution_en: `(a) Let $f(x) = k_1 x + k_2 x^2$. Solving gives $k_1 = ${k1}, k_2 = ${k2}$, so $f(${x3}) = ${y3}$.\n(b) $x(${k1} + ${k2}x) = 0 \\implies x = 0$ or $x = ${fracLatex(-k1, k2)}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 設 $f(x) = k_1 x + k_2 x^2$`, en: `(a) Set $f(x) = k_1 x + k_2 x^2$` },
-        { code: "1M", pts: 1, zh: `(a) 解得 $k_1 = ${k1}, k_2 = ${k2}$`, en: `(a) Solve $k_1 = ${k1}, k_2 = ${k2}$` },
+        { code: "1M", pts: 1, zh: `(a) 代入已知值列聯立方程並消去 $k_1$ 或 $k_2$（解得 $k_1 = ${k1}, k_2 = ${k2}$）`, en: `(a) Substitute given values and eliminate $k_1$ or $k_2$ ($k_1 = ${k1}, k_2 = ${k2}$)` },
         { code: "1A", pts: 1, zh: `(a) $f(${x3}) = ${y3}$`, en: `(a) $f(${x3}) = ${y3}$` },
         { code: "1M", pts: 1, zh: `(b) 抽公因式 $x(${k1} + ${k2}x) = 0$`, en: `(b) Factorize $x(${k1} + ${k2}x) = 0$` },
         { code: "1A", pts: 1, zh: `(b) $x = 0$ 或 $x = ${fracLatex(-k1, k2)}$`, en: `(b) $x = 0$ or $x = ${fracLatex(-k1, k2)}$` }
