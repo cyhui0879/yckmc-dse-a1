@@ -31,6 +31,12 @@
     rndPaper: null,
     rndRevealMap: {},
     rndChecked: {},
+    // Admin Batch Account Management state
+    admRoleFilter: "student", // "student" | "all"
+    admClassFilter: "all",
+    admSearch: "",
+    admSelected: [],
+    admNewPwd: "123456",
     // Toast & Login Error
     loginError: "",
     toastMsg: "",
@@ -178,6 +184,7 @@
     if (role === "admin") {
       return [
         { id: "teachers", label: t("nav_teachers") },
+        { id: "admin_accounts", label: t("nav_admin_accounts") },
         { id: "class_stats", label: t("nav_class_stats") },
         { id: "qbank", label: t("nav_qbank") },
         { id: "matrix", label: t("nav_matrix") },
@@ -1524,6 +1531,161 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     `;
   }
 
+  function getAdminFilteredAccounts() {
+    const q = (state.admSearch || "").trim().toLowerCase();
+    return Store.users
+      .filter((u) => {
+        if (u.role === "admin") return false;
+        if (state.admRoleFilter === "student" && u.role !== "student") return false;
+        if (state.admClassFilter !== "all" && (u.class_name || "") !== state.admClassFilter) return false;
+        if (q) {
+          const hay = `${u.username} ${u.display_name} ${u.class_name}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.role !== b.role) return a.role === "teacher" ? -1 : 1;
+        const cCmp = (a.class_name || "").localeCompare(b.class_name || "");
+        if (cCmp !== 0) return cCmp;
+        return (a.seat_no || 0) - (b.seat_no || 0) || a.username.localeCompare(b.username);
+      });
+  }
+
+  function renderAdminAccountsView() {
+    const isZh = Store.lang === "zh";
+    const allClasses = Array.from(new Set(Store.users.filter((u) => u.role !== "admin" && u.class_name).map((u) => u.class_name))).sort();
+    const list = getAdminFilteredAccounts();
+    const existingSet = new Set(Store.users.map((u) => u.username));
+    state.admSelected = state.admSelected.filter((u) => existingSet.has(u));
+    const selSet = new Set(state.admSelected);
+
+    const visibleSelectedCount = list.filter((u) => selSet.has(u.username)).length;
+    const allVisibleSelected = list.length > 0 && visibleSelectedCount === list.length;
+    const selectedStudentNames = state.admSelected.filter((uname) => {
+      const u = Store.users.find((x) => x.username === uname);
+      return u && u.role === "student";
+    });
+    const visibleStudentNames = list.filter((u) => u.role === "student").map((u) => u.username);
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🎓 ${isZh ? "全級戶口批量管理（多選刪除 & 統一修改學生密碼）" : "Batch Account Management (Multi-Select Delete & Uniform Student Password)"}</h2>
+            <p class="card-desc">${isZh
+              ? "系統管理員可按班別篩選、勾選多個戶口批量刪除，或將已選學生／整個班別／全級學生密碼統一重設為指定密碼（自動 AES-256 重新加密）。"
+              : "Filter by class, select multiple accounts to batch delete, or uniformly update student passwords with automatic AES-256 key re-wrapping."}</p>
+          </div>
+          <span class="q-badge badge-navy" style="font-size:13px;padding:5px 12px;">
+            ${isZh ? `共 ${list.length} 個符合戶口 · 已選取 ${state.admSelected.length} 個` : `${list.length} shown · ${state.admSelected.length} selected`}
+          </span>
+        </div>
+
+        <div class="three-col" style="margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "戶口類型" : "Account Type"}</label>
+            <select id="adm-role-filter" class="form-control">
+              <option value="student" ${state.admRoleFilter === "student" ? "selected" : ""}>${isZh ? "僅學生戶口（預設）" : "Students Only (Default)"}</option>
+              <option value="all" ${state.admRoleFilter === "all" ? "selected" : ""}>${isZh ? "全部戶口（含科任老師）" : "All Accounts (incl. Teachers)"}</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "班別篩選" : "Filter by Class"}</label>
+            <select id="adm-class-filter" class="form-control">
+              <option value="all">${isZh ? "全部班別 (6A–6E)" : "All Classes"}</option>
+              ${allClasses.map((c) => `<option value="${esc(c)}" ${state.admClassFilter === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "搜尋帳號或姓名" : "Search Username / Name"}</label>
+            <input id="adm-acc-search" class="form-control" value="${esc(state.admSearch)}" placeholder="${isZh ? "例如 6a01 或 6B…" : "e.g. 6a01 or 6B..."}" />
+          </div>
+        </div>
+
+        <!-- Uniform Student Password Panel -->
+        <div style="background:var(--blue-50);border:1px solid var(--blue-100);border-radius:10px;padding:14px 16px;margin-bottom:14px;">
+          <div style="font-weight:700;font-size:13.5px;color:var(--navy-900);margin-bottom:10px;">
+            🔑 ${isZh ? "統一修改學生戶口密碼" : "Uniformly Update Student Passwords"}
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input id="adm-uniform-pwd" class="form-control mono" style="max-width:210px;" value="${esc(state.admNewPwd)}" placeholder="${isZh ? "輸入新統一密碼（至少4位）" : "New password (min 4 chars)"}" />
+            <button class="btn btn-sm btn-blue" data-action="adm-pwd-selected" ${selectedStudentNames.length === 0 ? "disabled" : ""}>
+              🔑 ${isZh ? `修改已選學生密碼 (${selectedStudentNames.length})` : `Update Selected Students (${selectedStudentNames.length})`}
+            </button>
+            <button class="btn btn-sm btn-amber" data-action="adm-pwd-filtered" ${visibleStudentNames.length === 0 ? "disabled" : ""}>
+              🔑 ${isZh
+                ? (state.admClassFilter === "all" && !state.admSearch ? `統一修改全級所有學生密碼 (${visibleStudentNames.length})` : `統一修改目前篩選學生密碼 (${visibleStudentNames.length})`)
+                : `Update All Filtered Students (${visibleStudentNames.length})`}
+            </button>
+          </div>
+        </div>
+
+        <!-- Multi-Select & Batch Delete Bar -->
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid var(--slate-200);">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-xs btn-outline" data-action="adm-select-all-vis">☑ ${isZh ? `全選目前顯示 (${list.length})` : `Select All Visible (${list.length})`}</button>
+            <button class="btn btn-xs btn-outline" data-action="adm-clear-sel" ${state.admSelected.length === 0 ? "disabled" : ""}>${isZh ? "清除選取" : "Clear Selection"}</button>
+          </div>
+          <button class="btn btn-sm btn-danger" data-action="adm-batch-delete" ${state.admSelected.length === 0 ? "disabled" : ""}>
+            🗑 ${isZh ? `批量刪除已選戶口 (${state.admSelected.length})` : `Delete Selected Accounts (${state.admSelected.length})`}
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        ${list.length === 0 ? `<p style="color:var(--slate-500);padding:16px 0;">${isZh ? "沒有符合條件的戶口。" : "No matching accounts."}</p>` : `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;text-align:center;">
+                    <input type="checkbox" id="adm-check-all" ${allVisibleSelected ? "checked" : ""} style="width:16px;height:16px;cursor:pointer;" />
+                  </th>
+                  <th>${isZh ? "角色" : "Role"}</th>
+                  <th>${isZh ? "班別" : "Class"}</th>
+                  <th>${t("username")}</th>
+                  <th>${t("studentName")}</th>
+                  <th>${isZh ? "密碼紀錄" : "Password"}</th>
+                  <th>${t("colCompleted")}</th>
+                  <th>${t("actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((u) => {
+                  const checked = selSet.has(u.username);
+                  const st = u.role === "student" ? computeUserStats(u.username) : null;
+                  const roleTag = u.role === "teacher"
+                    ? `<span class="role-tag role-teacher">${t("role_teacher")}</span>`
+                    : `<span class="role-tag role-student">${t("role_student")}</span>`;
+                  return `
+                    <tr style="${checked ? "background:#eff6ff;" : ""}">
+                      <td style="text-align:center;">
+                        <input type="checkbox" data-adm-chk="${esc(u.username)}" ${checked ? "checked" : ""} style="width:16px;height:16px;cursor:pointer;" />
+                      </td>
+                      <td>${roleTag}</td>
+                      <td><strong>${esc(u.class_name || "—")}</strong></td>
+                      <td class="mono"><strong>${esc(u.username)}</strong></td>
+                      <td>
+                        <input class="form-control" style="padding:5px 8px;max-width:185px;"
+                          value="${esc(u.display_name)}" data-rename-student="${esc(u.username)}" />
+                      </td>
+                      <td class="mono" style="font-size:12.5px;">${u.initial_password ? esc(u.initial_password) : `<span style="color:var(--slate-500);">(已加密)</span>`}</td>
+                      <td>${st ? `${st.totalDone} (${st.avgPct}%)` : "—"}</td>
+                      <td>
+                        <button class="btn btn-xs btn-danger" data-del-stu="${esc(u.username)}">${t("deleteBtn")}</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  }
+
   function renderMain() {
     switch (state.tab) {
       case "matrix": return renderMatrixView();
@@ -1534,6 +1696,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       case "students": return renderTeacherStudentsView();
       case "class_stats": return renderClassStatsView();
       case "teachers": return renderAdminTeachersView();
+      case "admin_accounts": return renderAdminAccountsView();
       case "qbank": return renderQBankView();
       case "cloud": return renderCloudView();
       default: return renderMatrixView();
@@ -1710,6 +1873,50 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             selectQuestion(next);
             render();
           }
+        } else if (act === "adm-select-all-vis") {
+          const vis = getAdminFilteredAccounts().map((u) => u.username);
+          const merged = new Set(state.admSelected.concat(vis));
+          state.admSelected = Array.from(merged);
+          render();
+        } else if (act === "adm-clear-sel") {
+          state.admSelected = [];
+          render();
+        } else if (act === "adm-batch-delete") {
+          if (state.admSelected.length === 0) return;
+          const preview = state.admSelected.slice(0, 6).join(", ") + (state.admSelected.length > 6 ? "…" : "");
+          const msg = Store.lang === "zh"
+            ? `確定要永久刪除已選取的 ${state.admSelected.length} 個戶口（${preview}）及其作答紀錄？此操作無法復原。`
+            : `Permanently delete ${state.admSelected.length} selected account(s) (${preview}) and their records? This cannot be undone.`;
+          if (!confirm(msg)) return;
+          el.disabled = true;
+          const count = await Store.batchDeleteUsers(state.admSelected);
+          state.admSelected = [];
+          showToast(Store.lang === "zh" ? `🗑 已成功刪除 ${count} 個戶口！` : `🗑 Deleted ${count} account(s)!`);
+          render();
+        } else if (act === "adm-pwd-selected" || act === "adm-pwd-filtered") {
+          const pwdInp = document.getElementById("adm-uniform-pwd");
+          const newPwd = pwdInp ? pwdInp.value.trim() : state.admNewPwd;
+          state.admNewPwd = newPwd;
+          if (!newPwd || newPwd.length < 4) {
+            alert(Store.lang === "zh" ? "請輸入至少 4 個字元的新密碼。" : "Password must be at least 4 characters.");
+            return;
+          }
+          const targets = act === "adm-pwd-selected"
+            ? state.admSelected.filter((uname) => {
+                const u = Store.users.find((x) => x.username === uname);
+                return u && u.role === "student";
+              })
+            : getAdminFilteredAccounts().filter((u) => u.role === "student").map((u) => u.username);
+          if (targets.length === 0) return;
+          const msg = Store.lang === "zh"
+            ? `確定要將這 ${targets.length} 個學生戶口的密碼統一修改為「${newPwd}」？`
+            : `Set password to "${newPwd}" for ${targets.length} student account(s)?`;
+          if (!confirm(msg)) return;
+          el.disabled = true;
+          el.textContent = Store.lang === "zh" ? "🔐 正在重新加密…" : "🔐 Re-encrypting...";
+          const cnt = await Store.batchSetStudentPasswords(targets, newPwd);
+          showToast(Store.lang === "zh" ? `🔑 已將 ${cnt} 個學生戶口密碼統一更新為 ${newPwd}！` : `🔑 Updated password to ${newPwd} for ${cnt} student(s)!`);
+          render();
         } else if (act === "reset-class-123456") {
           if (!confirm(Store.lang === "zh" ? "確定要將本班所有學生密碼重設為 123456？" : "Reset all students in your class to password 123456?")) return;
           el.disabled = true;
@@ -1788,6 +1995,42 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             showToast(Store.lang === "zh" ? "已複製 SQL 腳本！" : "SQL copied!");
           }
         }
+      });
+    });
+
+    // Admin Batch Account Management filters & checkboxes
+    const admRole = document.getElementById("adm-role-filter");
+    if (admRole) admRole.addEventListener("change", () => { state.admRoleFilter = admRole.value; render(); });
+    const admCls = document.getElementById("adm-class-filter");
+    if (admCls) admCls.addEventListener("change", () => { state.admClassFilter = admCls.value; render(); });
+    const admSearch = document.getElementById("adm-acc-search");
+    if (admSearch) {
+      admSearch.addEventListener("change", () => { state.admSearch = admSearch.value; render(); });
+      admSearch.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); state.admSearch = admSearch.value; render(); }
+      });
+    }
+    const admPwdInp = document.getElementById("adm-uniform-pwd");
+    if (admPwdInp) admPwdInp.addEventListener("input", () => { state.admNewPwd = admPwdInp.value; });
+    const admCheckAll = document.getElementById("adm-check-all");
+    if (admCheckAll) {
+      admCheckAll.addEventListener("change", () => {
+        const vis = getAdminFilteredAccounts().map((u) => u.username);
+        const set = new Set(state.admSelected);
+        if (admCheckAll.checked) vis.forEach((n) => set.add(n));
+        else vis.forEach((n) => set.delete(n));
+        state.admSelected = Array.from(set);
+        render();
+      });
+    }
+    document.querySelectorAll("[data-adm-chk]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const uname = cb.dataset.admChk;
+        const set = new Set(state.admSelected);
+        if (cb.checked) set.add(uname);
+        else set.delete(uname);
+        state.admSelected = Array.from(set);
+        render();
       });
     });
 

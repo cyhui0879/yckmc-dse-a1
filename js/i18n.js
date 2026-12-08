@@ -27,6 +27,7 @@ window.YCKMC_I18N = {
     nav_students: "學生戶口生成",
     nav_class_stats: "班級成績分析",
     nav_teachers: "5位科任老師管理",
+    nav_admin_accounts: "🎓 全級戶口批量管理",
     nav_qbank: "題庫與2026管理",
     nav_cloud: "雲端同步與備份",
     // Matrix & KPI
@@ -193,6 +194,7 @@ window.YCKMC_I18N = {
     nav_students: "Student Generator",
     nav_class_stats: "Class Analytics",
     nav_teachers: "5 Subject Teachers",
+    nav_admin_accounts: "🎓 Batch Account Mgmt",
     nav_qbank: "Question Bank & 2026",
     nav_cloud: "Cloud Sync & Backup",
     kpi_done: "Questions Completed",

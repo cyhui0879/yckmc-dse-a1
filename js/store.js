@@ -5,6 +5,7 @@
  */
 (function () {
   const LS_USERS = "yckmc_dsea1_enc_users_v2";
+  const LS_DELETED_USERS = "yckmc_dsea1_deleted_users_v1";
   const LS_ATTEMPTS = "yckmc_dsea1_attempts_v1";
   const LS_CUSTOM_Q = "yckmc_dsea1_custom_q_v1";
   const SS_SESSION = "yckmc_dsea1_session_v2"; // sessionStorage only — cleared when tab closes
@@ -73,6 +74,19 @@
       }
     },
 
+    _loadDeletedSet() {
+      try {
+        const raw = localStorage.getItem(LS_DELETED_USERS);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch {
+        return new Set();
+      }
+    },
+
+    _saveDeletedSet(set) {
+      localStorage.setItem(LS_DELETED_USERS, JSON.stringify(Array.from(set)));
+    },
+
     _loadLocal(baseKeyring) {
       const vaultSigKey = "yckmc_dsea1_vault_mac_v3";
       const curMac = this.vaultCiphertext ? this.vaultCiphertext.mac : "";
@@ -81,8 +95,10 @@
       if (curMac) localStorage.setItem(vaultSigKey, curMac);
       if (vaultRotated) {
         sessionStorage.removeItem(SS_SESSION);
+        localStorage.removeItem(LS_DELETED_USERS);
       }
 
+      const deletedSet = vaultRotated ? new Set() : this._loadDeletedSet();
       try {
         const u = vaultRotated ? null : localStorage.getItem(LS_USERS);
         if (u) {
@@ -90,6 +106,7 @@
           const map = new Map(parsed.map((x) => [x.username.toLowerCase(), x]));
           (baseKeyring || []).forEach((bk) => {
             const key = bk.username.toLowerCase();
+            if (deletedSet.has(key)) return;
             const existing = map.get(key);
             if (!existing || (bk.updated_at && (!existing.updated_at || bk.updated_at > existing.updated_at))) {
               map.set(key, bk);
@@ -98,7 +115,7 @@
           this.users = Array.from(map.values());
           this._saveLocalUsers();
         } else {
-          this.users = baseKeyring || [];
+          this.users = (baseKeyring || []).filter((bk) => !deletedSet.has(bk.username.toLowerCase()));
           this._saveLocalUsers();
         }
       } catch {
@@ -351,41 +368,80 @@
     },
 
     async deleteUser(username) {
-      this.users = this.users.filter((u) => u.username !== username);
-      Object.keys(this.attempts).forEach((k) => {
-        if (k.startsWith(username + "::")) delete this.attempts[k];
-      });
-      this._saveLocalUsers();
-      this._saveLocalAttempts();
-      if (this.sbClient) {
-        await this.sbClient.from("yckmc_users").delete().eq("username", username);
-      }
+      return this.batchDeleteUsers([username]);
     },
 
-    async resetClassStudentPasswords(teacherUsername, newPlainPassword = "123456") {
+    async batchDeleteUsers(usernames) {
+      const targetSet = new Set(
+        (usernames || [])
+          .map((u) => String(u || "").trim().toLowerCase())
+          .filter((u) => u && u !== "admin")
+      );
+      if (targetSet.size === 0) return 0;
+
+      const toDelete = this.users.filter((u) => targetSet.has(u.username.toLowerCase()) && u.role !== "admin");
+      if (toDelete.length === 0) return 0;
+
+      const exactNames = toDelete.map((u) => u.username);
+      const exactLower = new Set(exactNames.map((n) => n.toLowerCase()));
+
+      this.users = this.users.filter((u) => !exactLower.has(u.username.toLowerCase()));
+      Object.keys(this.attempts).forEach((k) => {
+        const uname = k.split("::")[0].toLowerCase();
+        if (exactLower.has(uname)) delete this.attempts[k];
+      });
+
+      const delSet = this._loadDeletedSet();
+      exactLower.forEach((n) => delSet.add(n));
+      this._saveDeletedSet(delSet);
+      this._saveLocalUsers();
+      this._saveLocalAttempts();
+
+      if (this.sbClient && exactNames.length) {
+        await this.sbClient.from("yckmc_users").delete().in("username", exactNames);
+      }
+      return exactNames.length;
+    },
+
+    async batchSetStudentPasswords(usernames, newPlainPassword) {
       if (!this.activeCMK) throw new Error("Vault key not unlocked");
+      const pwd = String(newPlainPassword || "").trim();
+      if (pwd.length < 4) throw new Error("Password must be at least 4 characters");
+
+      const targetSet = Array.isArray(usernames)
+        ? new Set(usernames.map((u) => String(u || "").toLowerCase()))
+        : null;
       const now = new Date().toISOString();
       const updated = [];
+
       for (let i = 0; i < this.users.length; i++) {
         const u = this.users[i];
-        if (u.role === "student" && (!teacherUsername || u.teacher_username === teacherUsername)) {
-          const wrapped = await Crypto.wrapCMKForUser(u.username, newPlainPassword, this.activeCMK, 30000);
-          this.users[i] = {
-            ...u,
-            salt: wrapped.salt,
-            iter: wrapped.iter,
-            wrapped_key: wrapped.wrapped_key,
-            initial_password: newPlainPassword,
-            updated_at: now
-          };
-          updated.push(this.users[i]);
-        }
+        if (u.role !== "student") continue;
+        if (targetSet && !targetSet.has(u.username.toLowerCase())) continue;
+        const wrapped = await Crypto.wrapCMKForUser(u.username, pwd, this.activeCMK, 30000);
+        this.users[i] = {
+          ...u,
+          salt: wrapped.salt,
+          iter: wrapped.iter,
+          wrapped_key: wrapped.wrapped_key,
+          initial_password: pwd,
+          updated_at: now
+        };
+        updated.push(this.users[i]);
       }
+
       this._saveLocalUsers();
       if (this.sbClient && updated.length) {
         await this.sbClient.from("yckmc_users").upsert(updated, { onConflict: "username" });
       }
       return updated.length;
+    },
+
+    async resetClassStudentPasswords(teacherUsername, newPlainPassword = "123456") {
+      const targets = this.users
+        .filter((u) => u.role === "student" && (!teacherUsername || u.teacher_username === teacherUsername))
+        .map((u) => u.username);
+      return this.batchSetStudentPasswords(targets, newPlainPassword);
     },
 
     async batchGenerateStudents({ teacherUsername, className, prefix, count, pwdMode, uniformPwd, genMode }) {
@@ -441,6 +497,11 @@
         this.users.push(student);
         created.push(student);
       }
+
+      // Clear tombstones for newly generated usernames
+      const delSet = this._loadDeletedSet();
+      created.forEach((s) => delSet.delete(s.username.toLowerCase()));
+      this._saveDeletedSet(delSet);
 
       const tIdx = this.users.findIndex((u) => u.username === teacherUsername);
       if (tIdx !== -1 && className) {
