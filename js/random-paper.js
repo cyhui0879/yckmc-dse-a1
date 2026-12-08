@@ -382,8 +382,8 @@
       question_zh: `(a) 求同時滿足 $${ineq1}$ 及 $${ineq2}$ 的 $x$ 值的範圍。\n(b) 有多少個正整數同時滿足 (a) 的不等式？`,
       question_en: `(a) Find the range of values of $x$ which satisfy both $${ineq1}$ and $${ineq2}$.\n(b) How many positive integers satisfy both inequalities in (a)?`,
       svg: "",
-      solution_zh: `(a) 解第一式得 $x < ${bound1}$；解第二式得 $x \\ge ${L2}$。\n所求範圍為 $${L2} \\le x < ${bound1}$。\n\n(b) 正整數為 $${posInts.join(", ")}$，共有 $${posInts.length}$ 個。`,
-      solution_en: `(a) 1st inequality gives $x < ${bound1}$; 2nd gives $x \\ge ${L2}$.\nRequired range: $${L2} \\le x < ${bound1}$.\n\n(b) Positive integers are $${posInts.join(", ")}$, so there are $${posInts.length}$.`,
+      solution_zh: `(a) 解第一式：$${a === 1 ? "" : a}x ${signedTerm(b, "", false)} > ${c * d}x - ${c * d} \\implies ${coeff1}x < ${rhsNum} \\implies x < ${bound1}$。\n解第二式：$${k}x \\ge ${-m} \\implies x \\ge ${L2}$。\n取交集得所求範圍為 $${L2} \\le x < ${bound1}$。\n\n(b) 符合範圍的正整數為 $${posInts.join(", ")}$，共有 $${posInts.length}$ 個。`,
+      solution_en: `(a) 1st inequality: $${a === 1 ? "" : a}x ${signedTerm(b, "", false)} > ${c * d}x - ${c * d} \\implies ${coeff1}x < ${rhsNum} \\implies x < ${bound1}$.\n2nd inequality: $${k}x \\ge ${-m} \\implies x \\ge ${L2}$.\nTaking intersection: $${L2} \\le x < ${bound1}$.\n\n(b) Positive integers are $${posInts.join(", ")}$, so there are $${posInts.length}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 解出 $x < ${bound1}$`, en: `(a) Obtain $x < ${bound1}$` },
         { code: "1A", pts: 1, zh: `(a) 解出 $x \\ge ${L2}$`, en: `(a) Obtain $x \\ge ${L2}$` },
@@ -621,7 +621,7 @@
       question_en: `The cost of a ${item.en} is $\\$${cost}$. It is marked at $${markup}\\%$ above cost and sold at a $${disc}\\%$ discount.\n(a) Find the selling price.\n(b) The shopkeeper claims the percentage profit is greater than $${thr}\\%$. Do you agree? Explain.`,
       svg: "",
       solution_zh: `(a) 售價 $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = ${cost}(1 + ${markup}\\%) \\times ${100 - disc}\\% = \\$${sp}$\n(b) 盈利百分率 $= \\dfrac{${sp} - ${cost}}{${cost}} \\times 100\\% = ${pct}\\%$。\n由於 $${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$，${agree ? "同意" : "不同意"}該宣稱。`,
-      solution_en: `(a) Selling price $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = \\$${sp}$\n(b) Percentage profit $= ${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$. Therefore, I ${agree ? "agree" : "disagree"}.`,
+      solution_en: `(a) Selling price $= ${cost}(1 + ${markup}\\%)(1 - ${disc}\\%) = \\$${sp}$\n(b) Percentage profit $= \\dfrac{${sp} - ${cost}}{${cost}} \\times 100\\% = ${pct}\\%$.\nSince $${pct}\\% ${agree ? ">" : "\\le"} ${thr}\\%$, I ${agree ? "agree" : "disagree"} with the claim.`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 列式 $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$（即 ${zhe} 乘 $${100 - disc}\\%$）`, en: `(a) Expression $${cost}(1 + ${markup}\\%)(1 - ${disc}\\%)$` },
         { code: "1A", pts: 1, zh: `(a) 正確售價 $\\$${sp}$`, en: `(a) Selling price $\\$${sp}$` },
@@ -737,7 +737,7 @@
       question_en: `The weight of a pack of biscuits is measured as $${w}\\text{ g}$ correct to the nearest $10\\text{ g}$.\n(a) Find the upper limit of the actual weight of a pack of biscuits.\n(b) Is it possible that the total actual weight of $${n}$ such packs exceeds $${claimKg}\\text{ kg}$? Explain your answer.`,
       svg: "",
       solution_zh: `(a) 上限 $= ${w} + \\dfrac{10}{2} = ${upperEach}\\text{ g}$\n(b) $${n}$ 包餅乾的總重量上限 $= ${upperEach} \\times ${n} = ${maxTotalG}\\text{ g} = ${maxTotalKg}\\text{ kg}$。\n由於真實總重量必嚴格小於 $${maxTotalKg}\\text{ kg}$，${possible ? `而 $${claimKg}\\text{ kg} < ${maxTotalKg}\\text{ kg}$，因此有可能超過 $${claimKg}\\text{ kg}$。` : `因此不可能超過 $${claimKg}\\text{ kg}$。`}`,
-      solution_en: `(a) Upper limit $= ${upperEach}\\text{ g}$.\n(b) Upper limit of total weight $= ${maxTotalKg}\\text{ kg}$. Since actual total weight $< ${maxTotalKg}\\text{ kg}$, it is ${possible ? "possible" : "impossible"} to exceed $${claimKg}\\text{ kg}$.`,
+      solution_en: `(a) Upper limit $= ${w} + \\dfrac{10}{2} = ${upperEach}\\text{ g}$.\n(b) Upper limit of total weight $= ${upperEach} \\times ${n} = ${maxTotalG}\\text{ g} = ${maxTotalKg}\\text{ kg}$. Since actual total weight $< ${maxTotalKg}\\text{ kg}$, it is ${possible ? "possible" : "impossible"} to exceed $${claimKg}\\text{ kg}$.`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 計算最大絕對誤差 $5\\text{ g}$`, en: `(a) Compute MAE $= 5\\text{ g}$` },
         { code: "1A", pts: 1, zh: `(a) 上限 $${upperEach}\\text{ g}$`, en: `(a) Upper limit $${upperEach}\\text{ g}$` },
@@ -838,8 +838,8 @@
       question_zh: `已知 $a : b = ${p} : ${q}$ 及 $b : c = ${m} : ${n}$。\n(a) 求 $a : b : c$。\n(b) 現把 $\\$${totalSum}$ 按 $a : b : c$ 分給甲、乙、丙三人，求丙分得的金額。`,
       question_en: `Given $a : b = ${p} : ${q}$ and $b : c = ${m} : ${n}$,\n(a) find $a : b : c$;\n(b) $\\$${totalSum}$ is shared among A, B and C in the ratio $a : b : c$. Find C's share.`,
       svg: "",
-      solution_zh: `(a) $a : b : c = ${A} : ${B} : ${C}$\n(b) 丙分得 $= ${totalSum} \\times \\dfrac{${C}}{${A + B + C}} = \\$${shareC}$`,
-      solution_en: `(a) $a : b : c = ${A} : ${B} : ${C}$\n(b) C's share $= ${totalSum} \\times \\dfrac{${C}}{${A + B + C}} = \\$${shareC}$`,
+      solution_zh: `(a) 統一 $b$ 為 $\\text{LCM}(${q}, ${m}) = ${lcmB}$：\n$a : b = ${p * (lcmB / q)} : ${lcmB}$ 及 $b : c = ${lcmB} : ${n * (lcmB / m)}$，故 $a : b : c = ${A} : ${B} : ${C}$。\n(b) 丙分得 $= ${totalSum} \\times \\dfrac{${C}}{${A} + ${B} + ${C}} = ${totalSum} \\times \\dfrac{${C}}{${A + B + C}} = \\$${shareC}$`,
+      solution_en: `(a) Matching $b = \\text{LCM}(${q}, ${m}) = ${lcmB}$: $a : b = ${p * (lcmB / q)} : ${lcmB}$ and $b : c = ${lcmB} : ${n * (lcmB / m)}$, so $a : b : c = ${A} : ${B} : ${C}$.\n(b) C's share $= ${totalSum} \\times \\dfrac{${C}}{${A} + ${B} + ${C}} = ${totalSum} \\times \\dfrac{${C}}{${A + B + C}} = \\$${shareC}$`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 統一共通項 $b$`, en: `(a) Match common term $b$` },
         { code: "1A", pts: 1, zh: `(a) $${A} : ${B} : ${C}$`, en: `(a) $${A} : ${B} : ${C}$` },
@@ -865,7 +865,7 @@
       question_en: `A car travels at $${v1}\\text{ km/h}$ for $${t1Min}$ minutes and then at $${v2}\\text{ km/h}$ for $${t2Min}$ minutes.\n(a) Find the total distance travelled.\n(b) Find the average speed of the car for the whole journey in $\\text{km/h}$.`,
       svg: "",
       solution_zh: `(a) 總距離 $= ${v1} \\times \\dfrac{${t1Min}}{60} + ${v2} \\times \\dfrac{${t2Min}}{60} = ${d1} + ${d2} = ${totD}\\text{ km}$\n(b) 總時間 $= \\dfrac{${totMin}}{60}\\text{ h}$。\n平均速率 $= \\dfrac{${totD}}{${totMin}/60} = ${avgSpeed}\\text{ km/h} \\;(\\approx ${avgDec}\\text{ km/h})$`,
-      solution_en: `(a) Total distance $= ${d1} + ${d2} = ${totD}\\text{ km}$.\n(b) Average speed $= \\dfrac{${totD}}{${totMin}/60} = ${avgSpeed}\\text{ km/h} \\;(\\approx ${avgDec}\\text{ km/h})$.`,
+      solution_en: `(a) Total distance $= ${v1} \\times \\dfrac{${t1Min}}{60} + ${v2} \\times \\dfrac{${t2Min}}{60} = ${d1} + ${d2} = ${totD}\\text{ km}$.\n(b) Total time $= \\dfrac{${totMin}}{60}\\text{ h}$. Average speed $= \\dfrac{${totD}}{${totMin}/60} = ${avgSpeed}\\text{ km/h} \\;(\\approx ${avgDec}\\text{ km/h})$.`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 分鐘換算小時並計算兩段距離之和`, en: `(a) Convert minutes to hours and sum distances` },
         { code: "1A", pts: 1, zh: `(a) 總距離 $${totD}\\text{ km}$`, en: `(a) Total distance $${totD}\\text{ km}$` },
@@ -890,7 +890,7 @@
       question_en: `$${wA}\\text{ kg}$ of Tea A costing $\\$${pA}/\\text{kg}$ is mixed with $${wB}\\text{ kg}$ of Tea B costing $\\$${pB}/\\text{kg}$.\n(a) Find the cost of the mixture per $\\text{kg}$.\n(b) If all the mixture is sold at $\\$${sellPrice}/\\text{kg}$, find the total profit.`,
       svg: "",
       solution_zh: `(a) 總成本 $= ${wA}(${pA}) + ${wB}(${pB}) = \\$${totCost}$。\n每 $\\text{kg}$ 成本 $= \\dfrac{${totCost}}{${totW}} = \\$${unitCost} \\;(\\approx \\$${unitDec})/\\text{kg}$。\n(b) 總盈利 $= ${sellPrice}(${totW}) - ${totCost} = \\$${totalProfit}$。`,
-      solution_en: `(a) Cost per kg $= \\dfrac{${totCost}}{${totW}} = \\$${unitCost} \\;(\\approx \\$${unitDec})/\\text{kg}$.\n(b) Total profit $= ${sellPrice}(${totW}) - ${totCost} = \\$${totalProfit}$.`,
+      solution_en: `(a) Total cost $= ${wA}(${pA}) + ${wB}(${pB}) = \\$${totCost}$. Cost per kg $= \\dfrac{${totCost}}{${totW}} = \\$${unitCost} \\;(\\approx \\$${unitDec})/\\text{kg}$.\n(b) Total profit $= ${sellPrice}(${totW}) - ${totCost} = \\$${totalProfit}$.`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 計算混合總成本 $\\$${totCost}$ 並除以總重量 $${totW}\\text{ kg}$`, en: `(a) Compute total cost $\\$${totCost}$ and divide by $${totW}\\text{ kg}$` },
         { code: "1A", pts: 1, zh: `(a) 每公斤成本 $\\$${unitCost}$`, en: `(a) Unit cost $\\$${unitCost}$` },
@@ -912,8 +912,8 @@
       question_zh: `製作 $n$ 件紀念品的成本為 $\\$C$。已知 $C$ 為兩部分之和，一部分為常數，另一部分隨 $n$ 正變。當 $n = ${n1}$ 時，$C = ${c1}$；當 $n = ${n2}$ 時，$C = ${c2}$。\n(a) 求製作 $${n3}$ 件紀念品的成本。\n(b) 若成本為 $\\$${c4}$，求紀念品數目。`,
       question_en: `The cost of making $n$ souvenirs is $\\$C$, which is partly constant and partly varies directly as $n$. When $n = ${n1}$, $C = ${c1}$; when $n = ${n2}$, $C = ${c2}$.\n(a) Find $C$ when $n = ${n3}$.\n(b) Find $n$ when $C = ${c4}$.`,
       svg: "",
-      solution_zh: `(a) 設 $C = k_1 + k_2 n$，解聯立方程得 $k_1 = ${k1}, k_2 = ${k2}$。當 $n = ${n3}$，$C = \\$${c3}$。\n(b) $${k1} + ${k2}n = ${c4} \\implies n = ${n4}$。`,
-      solution_en: `(a) Let $C = k_1 + k_2 n$. Solving gives $k_1 = ${k1}, k_2 = ${k2}$. When $n = ${n3}$, $C = \\$${c3}$.\n(b) $${k1} + ${k2}n = ${c4} \\implies n = ${n4}$.`,
+      solution_zh: `(a) 設 $C = k_1 + k_2 n$（其中 $k_1, k_2$ 為非零常數）。\n$$\\begin{cases} k_1 + ${n1}k_2 = ${c1} \\\\ k_1 + ${n2}k_2 = ${c2} \\end{cases} \\implies k_1 = ${k1},\\; k_2 = ${k2}$$\n當 $n = ${n3}$ 時，$C = ${k1} + ${k2}(${n3}) = \\$${c3}$。\n(b) $${k1} + ${k2}n = ${c4} \\implies ${k2}n = ${c4 - k1} \\implies n = ${n4}$。`,
+      solution_en: `(a) Let $C = k_1 + k_2 n$ ($k_1, k_2 \\neq 0$).\n$$\\begin{cases} k_1 + ${n1}k_2 = ${c1} \\\\ k_1 + ${n2}k_2 = ${c2} \\end{cases} \\implies k_1 = ${k1},\\; k_2 = ${k2}$$\nWhen $n = ${n3}$, $C = ${k1} + ${k2}(${n3}) = \\$${c3}$.\n(b) $${k1} + ${k2}n = ${c4} \\implies ${k2}n = ${c4 - k1} \\implies n = ${n4}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 設 $C = k_1 + k_2 n$（非零常數）`, en: `(a) $C = k_1 + k_2 n$ (non-zero constants)` },
         { code: "1M", pts: 1, zh: `(a) 解得 $k_1 = ${k1}, k_2 = ${k2}$`, en: `(a) Solve $k_1 = ${k1}, k_2 = ${k2}$` },
@@ -964,7 +964,7 @@
       question_en: `It is given that $z$ varies directly as $x$ and inversely as $y$. When $x = ${x1}$ and $y = ${y1}$, $z = ${z1}$.\n(a) Find $z$ when $x = ${x2}$ and $y = ${y2}$.\n(b) If $x$ increases by $${incX}\\%$ and $y$ decreases by $${decY}\\%$, find the percentage change in $z$.`,
       svg: "",
       solution_zh: `(a) 設 $z = \\dfrac{kx}{y}$（$k \\neq 0$）。代入得 $k = ${k}$，故當 $x = ${x2}, y = ${y2}$ 時，$z = \\dfrac{${k}(${x2})}{${y2}} = ${z2}$。\n(b) $z_{\\text{新}} = \\dfrac{k(1+${incX}\\%)x}{(1-${decY}\\%)y} = ${newFactor}z$，百分變化 $= +${pctChange}\\%$（增加 $${pctChange}\\%$）。`,
-      solution_en: `(a) Let $z = \\dfrac{kx}{y}$. Substituting gives $k = ${k}$, so $z = ${z2}$.\n(b) $z_{\\text{new}} = ${newFactor}z$, so percentage change $= +${pctChange}\\%$.`,
+      solution_en: `(a) Let $z = \\dfrac{kx}{y}$ ($k \\neq 0$). Substituting gives $k = ${k}$, so when $x = ${x2}, y = ${y2}$, $z = \\dfrac{${k}(${x2})}{${y2}} = ${z2}$.\n(b) $z_{\\text{new}} = \\dfrac{k(1+${incX}\\%)x}{(1-${decY}\\%)y} = ${newFactor}z$, so percentage change $= +${pctChange}\\%$ (increase of $${pctChange}\\%$).`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 設 $z = \\frac{kx}{y}$ 並求得 $k = ${k}$`, en: `(a) Set $z = \\frac{kx}{y}$ and find $k = ${k}$` },
         { code: "1A", pts: 1, zh: `(a) $z = ${z2}$`, en: `(a) $z = ${z2}$` },
@@ -979,6 +979,7 @@
   // =========================================================================
   function genMensurationV0(rng, qnum) {
     const r = rng.pick([6, 9, 10, 12, 15, 18]), theta = rng.pick([72, 108, 120, 144, 150, 216]);
+    const rSq = r * r, ratioFrac = fracLatex(theta, 360);
     const areaC = fracLatex(r * r * theta, 360), arcC = fracLatex(2 * r * theta, 360), twoR = 2 * r;
     const rad = (theta * Math.PI) / 180, cx = 130, cy = 115, R = 75;
     const x2 = (cx + R * Math.cos(-rad)).toFixed(1), y2 = (cy + R * Math.sin(-rad)).toFixed(1);
@@ -988,14 +989,14 @@
       question_zh: `圖中，扇形 $OAB$ 的半徑為 $${r}\\text{ cm}$，而 $\\angle AOB = ${theta}^\\circ$。\n(a) 求扇形 $OAB$ 的面積，答案以 $\\pi$ 表示。\n(b) 求扇形 $OAB$ 的周界，答案以 $\\pi$ 表示。`,
       question_en: `In the figure, the radius of sector $OAB$ is $${r}\\text{ cm}$ and $\\angle AOB = ${theta}^\\circ$.\n(a) Find the area of sector $OAB$ in terms of $\\pi$.\n(b) Find the perimeter of sector $OAB$ in terms of $\\pi$.`,
       svg,
-      solution_zh: `(a) 面積 $= \\pi(${r})^2 \\times \\dfrac{${theta}}{360} = ${areaC}\\pi\\text{ cm}^2$\n(b) 弧長 $= ${arcC}\\pi\\text{ cm}$，周界 $= (${arcC}\\pi + ${twoR})\\text{ cm}$`,
-      solution_en: `(a) Area $= ${areaC}\\pi\\text{ cm}^2$\n(b) Arc length $= ${arcC}\\pi\\text{ cm}$, perimeter $= (${arcC}\\pi + ${twoR})\\text{ cm}$`,
+      solution_zh: `(a) 扇形 $OAB$ 的面積：\n$$\\begin{aligned}\\text{面積} &= \\pi r^2 \\times \\dfrac{\\theta}{360^\\circ} \\\\ &= \\pi(${r})^2 \\times \\dfrac{${theta}^\\circ}{360^\\circ} \\\\ &= ${rSq}\\pi \\times ${ratioFrac} \\\\ &= ${areaC}\\pi\\text{ cm}^2\\end{aligned}$$\n\n(b) 弧 $AB$ 的長度：\n$$\\begin{aligned}\\text{弧長} &= 2\\pi r \\times \\dfrac{\\theta}{360^\\circ} \\\\ &= 2\\pi(${r}) \\times \\dfrac{${theta}^\\circ}{360^\\circ} \\\\ &= ${twoR}\\pi \\times ${ratioFrac} \\\\ &= ${arcC}\\pi\\text{ cm}\\end{aligned}$$\n扇形 $OAB$ 的周界：\n$$\\begin{aligned}\\text{周界} &= \\text{弧長} + 2r \\\\ &= ${arcC}\\pi + 2(${r}) \\\\ &= (${arcC}\\pi + ${twoR})\\text{ cm}\\end{aligned}$$`,
+      solution_en: `(a) Area of sector $OAB$:\n$$\\begin{aligned}\\text{Area} &= \\pi r^2 \\times \\dfrac{\\theta}{360^\\circ} \\\\ &= \\pi(${r})^2 \\times \\dfrac{${theta}^\\circ}{360^\\circ} \\\\ &= ${rSq}\\pi \\times ${ratioFrac} \\\\ &= ${areaC}\\pi\\text{ cm}^2\\end{aligned}$$\n\n(b) Arc length of $AB$:\n$$\\begin{aligned}\\text{Arc length} &= 2\\pi r \\times \\dfrac{\\theta}{360^\\circ} \\\\ &= 2\\pi(${r}) \\times \\dfrac{${theta}^\\circ}{360^\\circ} \\\\ &= ${twoR}\\pi \\times ${ratioFrac} \\\\ &= ${arcC}\\pi\\text{ cm}\\end{aligned}$$\nPerimeter of sector $OAB$:\n$$\\begin{aligned}\\text{Perimeter} &= \\text{Arc length} + 2r \\\\ &= ${arcC}\\pi + 2(${r}) \\\\ &= (${arcC}\\pi + ${twoR})\\text{ cm}\\end{aligned}$$`,
       rubric: [
-        { code: "1M", pts: 1, zh: `(a) 扇形面積公式`, en: `(a) Sector area formula` },
-        { code: "1A", pts: 1, zh: `(a) $${areaC}\\pi\\text{ cm}^2$`, en: `(a) $${areaC}\\pi\\text{ cm}^2$` },
-        { code: "1M", pts: 1, zh: `(b) 弧長公式得 $${arcC}\\pi\\text{ cm}$`, en: `(b) Arc length $${arcC}\\pi\\text{ cm}$` },
-        { code: "1M", pts: 1, zh: `(b) 加上兩條半徑 $+ ${twoR}$`, en: `(b) Add two radii $+ ${twoR}$` },
-        { code: "1A", pts: 1, zh: `(b) $(${arcC}\\pi + ${twoR})\\text{ cm}$`, en: `(b) $(${arcC}\\pi + ${twoR})\\text{ cm}$` }
+        { code: "1M", pts: 1, zh: `(a) 扇形面積公式 $\\pi(${r})^2 \\times \\dfrac{${theta}}{360}$`, en: `(a) Sector area formula $\\pi(${r})^2 \\times \\dfrac{${theta}}{360}$` },
+        { code: "1A", pts: 1, zh: `(a) 正確面積 $${areaC}\\pi\\text{ cm}^2$`, en: `(a) Correct area $${areaC}\\pi\\text{ cm}^2$` },
+        { code: "1M", pts: 1, zh: `(b) 弧長公式 $2\\pi(${r}) \\times \\dfrac{${theta}}{360} = ${arcC}\\pi\\text{ cm}$`, en: `(b) Arc length formula $2\\pi(${r}) \\times \\dfrac{${theta}}{360} = ${arcC}\\pi\\text{ cm}$` },
+        { code: "1M", pts: 1, zh: `(b) 加上兩條半徑 $+ 2(${r}) = + ${twoR}$`, en: `(b) Add two radii $+ 2(${r}) = + ${twoR}$` },
+        { code: "1A", pts: 1, zh: `(b) 正確周界 $(${arcC}\\pi + ${twoR})\\text{ cm}$`, en: `(b) Correct perimeter $(${arcC}\\pi + ${twoR})\\text{ cm}$` }
       ]
     };
   }
@@ -1012,8 +1013,8 @@
       question_zh: `圖中，一個實心直立圓錐體的底半徑為 $${r}\\text{ cm}$，高為 $${h}\\text{ cm}$。\n(a) 求該圓錐體的體積，答案以 $\\pi$ 表示。\n(b) 求該圓錐體的總表面面積，答案以 $\\pi$ 表示。`,
       question_en: `In the figure, the base radius and height of a solid right circular cone are $${r}\\text{ cm}$ and $${h}\\text{ cm}$ respectively.\n(a) Find the volume of the cone in terms of $\\pi$.\n(b) Find the total surface area of the cone in terms of $\\pi$.`,
       svg,
-      solution_zh: `(a) 體積 $= \\dfrac{1}{3}\\pi(${r})^2(${h}) = ${volC}\\pi\\text{ cm}^3$\n(b) 斜高 $l = \\sqrt{${r}^2 + ${h}^2} = ${l}\\text{ cm}$。\n總表面面積 $= \\pi(${r})(${l}) + \\pi(${r})^2 = ${tsa}\\pi\\text{ cm}^2$。`,
-      solution_en: `(a) Volume $= \\dfrac{1}{3}\\pi(${r})^2(${h}) = ${volC}\\pi\\text{ cm}^3$.\n(b) Slant height $l = ${l}\\text{ cm}$. Total surface area $= \\pi(${r})(${l}) + \\pi(${r})^2 = ${tsa}\\pi\\text{ cm}^2$.`,
+      solution_zh: `(a) 圓錐體的體積：\n$$\\begin{aligned}V &= \\dfrac{1}{3}\\pi r^2 h \\\\ &= \\dfrac{1}{3}\\pi(${r})^2(${h}) \\\\ &= ${volC}\\pi\\text{ cm}^3\\end{aligned}$$\n\n(b) 由畢氏定理，斜高：\n$$l = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$$\n總表面面積：\n$$\\begin{aligned}\\text{總表面面積} &= \\pi r l + \\pi r^2 \\\\ &= \\pi(${r})(${l}) + \\pi(${r})^2 \\\\ &= ${csa}\\pi + ${baseA}\\pi \\\\ &= ${tsa}\\pi\\text{ cm}^2\\end{aligned}$$`,
+      solution_en: `(a) Volume of the cone:\n$$\\begin{aligned}V &= \\dfrac{1}{3}\\pi r^2 h \\\\ &= \\dfrac{1}{3}\\pi(${r})^2(${h}) \\\\ &= ${volC}\\pi\\text{ cm}^3\\end{aligned}$$\n\n(b) By Pythagoras' theorem, slant height:\n$$l = \\sqrt{${r}^2 + ${h}^2} = \\sqrt{${r * r + h * h}} = ${l}\\text{ cm}$$\nTotal surface area:\n$$\\begin{aligned}\\text{TSA} &= \\pi r l + \\pi r^2 \\\\ &= \\pi(${r})(${l}) + \\pi(${r})^2 \\\\ &= ${csa}\\pi + ${baseA}\\pi \\\\ &= ${tsa}\\pi\\text{ cm}^2\\end{aligned}$$`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 圓錐體積公式 $\\frac{1}{3}\\pi r^2 h$`, en: `(a) Cone volume formula $\\frac{1}{3}\\pi r^2 h$` },
         { code: "1A", pts: 1, zh: `(a) $${volC}\\pi\\text{ cm}^3$`, en: `(a) $${volC}\\pi\\text{ cm}^3$` },
@@ -1031,15 +1032,16 @@
     const BC = rng.int(4, 8), AD = BC + diff, height = rng.pick([8, 10, 12]);
     const baseArea = ((BC + AD) * AB) / 2;
     const vol = baseArea * height;
-    const tsa = (AB + BC + CD + AD) * height + 2 * baseArea;
+    const latArea = (AB + BC + CD + AD) * height;
+    const tsa = latArea + 2 * baseArea;
     const svg = `<svg viewBox='0 0 280 210' class='q-svg'><polygon points='110,26 220,26 115,78 65,78' fill='#f1f5f9' stroke='#1e293b' stroke-width='1.8'/><line x1='65' y1='78' x2='65' y2='176' stroke='#1e293b' stroke-width='1.8'/><line x1='115' y1='78' x2='115' y2='176' stroke='#1e293b' stroke-width='1.8'/><line x1='220' y1='26' x2='220' y2='124' stroke='#1e293b' stroke-width='1.8'/><line x1='110' y1='26' x2='110' y2='124' stroke='#64748b' stroke-width='1.4' stroke-dasharray='4,4'/><line x1='65' y1='176' x2='115' y2='176' stroke='#1e293b' stroke-width='1.8'/><line x1='115' y1='176' x2='220' y2='124' stroke='#1e293b' stroke-width='1.8'/><line x1='65' y1='176' x2='110' y2='124' stroke='#64748b' stroke-width='1.4' stroke-dasharray='4,4'/><line x1='110' y1='124' x2='220' y2='124' stroke='#64748b' stroke-width='1.4' stroke-dasharray='4,4'/><text x='114' y='119' font-size='13' font-style='italic' fill='#475569'>A</text><text x='52' y='188' font-size='13' font-style='italic' fill='#0f172a'>B</text><text x='115' y='193' font-size='13' font-style='italic' fill='#0f172a'>C</text><text x='225' y='136' font-size='13' font-style='italic' fill='#0f172a'>D</text><text x='224' y='22' font-size='13' font-style='italic' fill='#0f172a'>E</text></svg>`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "mensuration", marks: 5, status: "generated",
       question_zh: `圖中，實心直立角柱體的體積為 $${vol}\\text{ cm}^3$，其底 $ABCD$ 為梯形（$AD // BC$ 且 $\\angle BAD = 90^\\circ$）。已知 $AB = ${AB}\\text{ cm}$、$BC = ${BC}\\text{ cm}$ 及高 $DE = ${height}\\text{ cm}$。\n(a) 求 $AD$ 的長度。\n(b) 求該角柱體的總表面面積。`,
       question_en: `In the figure, the volume of the solid right prism is $${vol}\\text{ cm}^3$. Its base $ABCD$ is a trapezium with $AD // BC$ and $\\angle BAD = 90^\\circ$. Given $AB = ${AB}\\text{ cm}$, $BC = ${BC}\\text{ cm}$ and $DE = ${height}\\text{ cm}$,\n(a) find $AD$;\n(b) find the total surface area of the prism.`,
       svg,
-      solution_zh: `(a) 設 $AD = x\\text{ cm}$，則 $\\dfrac{(${BC}+x)(${AB})}{2}(${height}) = ${vol} \\implies x = ${AD}\\text{ cm}$。\n(b) $CD = \\sqrt{${AB}^2 + (${AD}-${BC})^2} = ${CD}\\text{ cm}$。\n總表面面積 $= (${AB}+${BC}+${CD}+${AD})(${height}) + 2(${baseArea}) = ${tsa}\\text{ cm}^2$。`,
-      solution_en: `(a) $\\dfrac{(${BC}+AD)(${AB})}{2}(${height}) = ${vol} \\implies AD = ${AD}\\text{ cm}$.\n(b) $CD = ${CD}\\text{ cm}$, TSA $= ${tsa}\\text{ cm}^2$.`,
+      solution_zh: `(a) 設 $AD = x\\text{ cm}$。由體積公式：\n$$\\begin{aligned}\\dfrac{(${BC} + x)(${AB})}{2} \\times ${height} &= ${vol} \\\\ ${(AB * height) / 2}(${BC} + x) &= ${vol} \\\\ ${BC} + x &= ${BC + AD} \\\\ x &= ${AD}\\end{aligned}$$\n因此，$AD = ${AD}\\text{ cm}$。\n\n(b) 由畢氏定理：\n$$CD = \\sqrt{${AB}^2 + (${AD} - ${BC})^2} = \\sqrt{${AB * AB} + ${diff * diff}} = ${CD}\\text{ cm}$$\n底面積 $= \\dfrac{(${BC} + ${AD})(${AB})}{2} = ${baseArea}\\text{ cm}^2$。\n總表面面積：\n$$\\begin{aligned}\\text{總表面面積} &= (${AB} + ${BC} + ${CD} + ${AD})(${height}) + 2(${baseArea}) \\\\ &= ${latArea} + ${2 * baseArea} \\\\ &= ${tsa}\\text{ cm}^2\\end{aligned}$$`,
+      solution_en: `(a) Let $AD = x\\text{ cm}$. By the prism volume formula:\n$$\\begin{aligned}\\dfrac{(${BC} + x)(${AB})}{2} \\times ${height} &= ${vol} \\\\ ${(AB * height) / 2}(${BC} + x) &= ${vol} \\\\ ${BC} + x &= ${BC + AD} \\\\ x &= ${AD}\\end{aligned}$$\nThus, $AD = ${AD}\\text{ cm}$.\n\n(b) By Pythagoras' theorem:\n$$CD = \\sqrt{${AB}^2 + (${AD} - ${BC})^2} = \\sqrt{${AB * AB} + ${diff * diff}} = ${CD}\\text{ cm}$$\nBase area $= \\dfrac{(${BC} + ${AD})(${AB})}{2} = ${baseArea}\\text{ cm}^2$.\nTotal surface area:\n$$\\begin{aligned}\\text{TSA} &= (${AB} + ${BC} + ${CD} + ${AD})(${height}) + 2(${baseArea}) \\\\ &= ${latArea} + ${2 * baseArea} \\\\ &= ${tsa}\\text{ cm}^2\\end{aligned}$$`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 體積方程 $\\frac{(${BC}+x)(${AB})}{2}(${height}) = ${vol}$`, en: `(a) Volume equation` },
         { code: "1A", pts: 1, zh: `(a) $AD = ${AD}\\text{ cm}$`, en: `(a) $AD = ${AD}\\text{ cm}$` },
@@ -1066,7 +1068,7 @@
       question_en: `In the figure, $AB, BC, CD, AD$ are chords of the circle and $AC$ intersects $BD$ at $E$. Given $BE = ${BE}\\text{ cm}$, $CE = ${CE}\\text{ cm}$ and $DE = ${DE}\\text{ cm}$,\n(a) write down a pair of similar triangles and find $AE$;\n(b) if $AB = ${givenAB}\\text{ cm}$, are $AC$ and $BD$ perpendicular? Explain.`,
       svg,
       solution_zh: `(a) $\\triangle AED \\sim \\triangle BEC$，$\\dfrac{AE}{${BE}} = \\dfrac{${DE}}{${CE}} \\implies AE = ${AE}\\text{ cm}$。\n(b) $AE^2 + BE^2 = ${AE * AE + BE * BE}$，而 $AB^2 = ${givenAB * givenAB}$。因此 $AC$ 與 $BD$ ${isPerp ? "互相垂直" : "不互相垂直"}。`,
-      solution_en: `(a) $\\triangle AED \\sim \\triangle BEC \\implies AE = ${AE}\\text{ cm}$.\n(b) $AE^2+BE^2 = ${AE * AE + BE * BE}$ vs $AB^2 = ${givenAB * givenAB}$, so ${isPerp ? "perpendicular" : "not perpendicular"}.`,
+      solution_en: `(a) $\\triangle AED \\sim \\triangle BEC$, so $\\dfrac{AE}{${BE}} = \\dfrac{${DE}}{${CE}} \\implies AE = ${AE}\\text{ cm}$.\n(b) $AE^2 + BE^2 = ${AE}^2 + ${BE}^2 = ${AE * AE + BE * BE}$, while $AB^2 = ${givenAB}^2 = ${givenAB * givenAB}$. Hence $AC$ and $BD$ are ${isPerp ? "perpendicular" : "not perpendicular"}.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) $\\triangle AED \\sim \\triangle BEC$（或 $\\triangle AEB \\sim \\triangle DEC$）`, en: `(a) $\\triangle AED \\sim \\triangle BEC$` },
         { code: "1M", pts: 1, zh: `(a) 對應邊比例式`, en: `(a) Corresponding side ratio` },
@@ -1126,7 +1128,7 @@
       question_en: `In the figure, $D$ and $E$ lie on $AB$ and $AC$ respectively such that $DE // BC$. Given $AD = ${AD}\\text{ cm}$, $DB = ${DB}\\text{ cm}$ and $DE = ${DE}\\text{ cm}$,\n(a) find $BC$;\n(b) if the area of $\\triangle ADE$ is $${areaADE}\\text{ cm}^2$, find the area of trapezium $DBCE$.`,
       svg,
       solution_zh: `(a) 由於 $DE // BC$，$\\triangle ADE \\sim \\triangle ABC$。\n$$\\dfrac{DE}{BC} = \\dfrac{AD}{AB} \\implies \\dfrac{${DE}}{BC} = \\dfrac{${AD}}{${AD + DB}} \\implies BC = ${BC}\\text{ cm}$$\n(b) $\\dfrac{\\text{面積}(\\triangle ADE)}{\\text{面積}(\\triangle ABC)} = \\left(\\dfrac{${p}}{${tot}}\\right)^2 \\implies \\text{面積}(\\triangle ABC) = ${areaABC}\\text{ cm}^2$。\n梯形 $DBCE$ 的面積 $= ${areaABC} - ${areaADE} = ${areaTrap}\\text{ cm}^2$。`,
-      solution_en: `(a) $\\triangle ADE \\sim \\triangle ABC \\implies BC = ${BC}\\text{ cm}$.\n(b) Area($\\triangle ABC$) $= ${areaADE}\\left(\\frac{${tot}}{${p}}\\right)^2 = ${areaABC}\\text{ cm}^2$, so area of $DBCE = ${areaTrap}\\text{ cm}^2$.`,
+      solution_en: `(a) Since $DE // BC$, $\\triangle ADE \\sim \\triangle ABC$, so $\\dfrac{${DE}}{BC} = \\dfrac{${AD}}{${AD + DB}} \\implies BC = ${BC}\\text{ cm}$.\n(b) $\\text{Area}(\\triangle ABC) = ${areaADE}\\left(\\dfrac{${tot}}{${p}}\\right)^2 = ${areaABC}\\text{ cm}^2$, so area of trapezium $DBCE = ${areaABC} - ${areaADE} = ${areaTrap}\\text{ cm}^2$.`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 運用 $\\triangle ADE \\sim \\triangle ABC$ 列比例式`, en: `(a) Use $\\triangle ADE \\sim \\triangle ABC$` },
         { code: "1A", pts: 1, zh: `(a) $BC = ${BC}\\text{ cm}$`, en: `(a) $BC = ${BC}\\text{ cm}$` },
@@ -1221,8 +1223,8 @@
       question_zh: `袋內有 $${r}$ 個紅球及 $${b}$ 個藍球。現同時隨機抽出 $2$ 個球，求所抽兩球為${same ? "相同顏色" : "不同顏色"}的概率。`,
       question_en: `A bag has $${r}$ red and $${b}$ blue balls. Two balls are drawn simultaneously at random. Find the probability they are of ${same ? "the same colour" : "different colours"}.`,
       svg: "",
-      solution_zh: `所求概率 $= \\dfrac{${num}}{${den}} = ${ans}$`,
-      solution_en: `Required probability $= \\dfrac{${num}}{${den}} = ${ans}$`,
+      solution_zh: `所求概率 $= ${same ? `\\dfrac{${r}(${r - 1}) + ${b}(${b - 1})}{${N}(${N - 1})}` : `\\dfrac{2(${r})(${b})}{${N}(${N - 1})}`} = \\dfrac{${num}}{${den}} = ${ans}$`,
+      solution_en: `Required probability $= ${same ? `\\dfrac{${r}(${r - 1}) + ${b}(${b - 1})}{${N}(${N - 1})}` : `\\dfrac{2(${r})(${b})}{${N}(${N - 1})}`} = \\dfrac{${num}}{${den}} = ${ans}$`,
       rubric: [
         { code: "1M", pts: 1, zh: `不放回分母 $${N}(${N - 1})$`, en: `Without-replacement denominator` },
         { code: "1M", pts: 1, zh: `列出所有有利情況之和`, en: `Sum all favourable cases` },
@@ -1304,8 +1306,8 @@
       question_zh: `下表顯示某班 $${totalN}$ 名學生閱讀課外書數目的分佈：\n(a) 求平均數、中位數及標準差（準確至三位有效數字）。\n(b) 隨機選一名學生，求其閱讀至少 $3$ 本的概率。`,
       question_en: `The table shows the distribution of leisure books read by $${totalN}$ students:\n(a) Find the mean, median and standard deviation (3 sig. fig.).\n(b) Find the probability that a randomly selected student read at least $3$ books.`,
       svg,
-      solution_zh: `(a) 平均數 $= ${meanEx} \\;(${meanDec})$，中位數 $= ${med}$，標準差 $\\approx ${sd3}$。\n(b) 概率 $= \\dfrac{${fav}}{${totalN}} = ${pAns}$。`,
-      solution_en: `(a) Mean $= ${meanEx} \\;(${meanDec})$, median $= ${med}$, SD $\\approx ${sd3}$.\n(b) Probability $= ${pAns}$.`,
+      solution_zh: `(a) 平均數 $= \\dfrac{0(${freqs[0]}) + 1(${freqs[1]}) + 2(${freqs[2]}) + 3(${freqs[3]}) + 4(${freqs[4]})}{${totalN}} = \\dfrac{${sumFx}}{${totalN}} = ${meanEx} \\;(${meanDec})$。\n中位數 $= ${med}$，標準差 $\\approx ${sd3}$。\n(b) 閱讀至少 $3$ 本的學生人數 $= ${freqs[3]} + ${freqs[4]} = ${fav}$，所求概率 $= \\dfrac{${fav}}{${totalN}} = ${pAns}$。`,
+      solution_en: `(a) Mean $= \\dfrac{0(${freqs[0]}) + 1(${freqs[1]}) + 2(${freqs[2]}) + 3(${freqs[3]}) + 4(${freqs[4]})}{${totalN}} = ${meanEx} \\;(${meanDec})$, median $= ${med}$, SD $\\approx ${sd3}$.\n(b) Students reading $\\ge 3$ books $= ${freqs[3]} + ${freqs[4]} = ${fav}$, probability $= \\dfrac{${fav}}{${totalN}} = ${pAns}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 平均數 $${meanEx}$`, en: `(a) Mean $${meanEx}$` },
         { code: "1A", pts: 1, zh: `(a) 中位數 $${med}$`, en: `(a) Median $${med}$` },
@@ -1329,7 +1331,7 @@
       question_en: `The box-and-whisker diagram shows the distribution of times taken by a group of athletes. The range and inter-quartile range are $${range}\\text{ s}$ and $${iqr}\\text{ s}$ respectively.\n(a) Find $a$ and $b$.\n(b) After training, the longest time taken is $${drop}\\text{ s}$ less than before. The coach claims at least $25\\%$ of athletes improved. Do you agree? Explain.`,
       svg,
       solution_zh: `(a) $a = ${maxV} - ${range} = ${a}$；$b = ${q1} + ${iqr} = ${b}$。\n(b) 訓練後最長時間 $= ${maxV} - ${drop} = ${newMax}\\text{ s}$，${agree ? `少於訓練前上四分位數 $${b}\\text{ s}$，即原本佔至少 $25\\%$ 的運動員均有所改善，因此同意該宣稱。` : `仍不小於訓練前上四分位數 $${b}\\text{ s}$，無法保證至少 $25\\%$ 有改善，因此不同意該宣稱。`}`,
-      solution_en: `(a) $a = ${a}$, $b = ${b}$.\n(b) New longest time $= ${newMax}\\text{ s}$, which is ${agree ? `< Q_3 (${b}\\text{ s}), so I agree.` : `\\ge Q_3 (${b}\\text{ s}), so I disagree.`}`,
+      solution_en: `(a) $a = ${maxV} - ${range} = ${a}$, $b = ${q1} + ${iqr} = ${b}$.\n(b) New longest time $= ${maxV} - ${drop} = ${newMax}\\text{ s}$, which is ${agree ? `$< Q_3 \\;(${b}\\text{ s})$, so at least $25\\%$ improved; I agree.` : `$\\ge Q_3 \\;(${b}\\text{ s})$, so it cannot guarantee at least $25\\%$ improved; I disagree.`}`,
       rubric: [
         { code: "1M", pts: 1, zh: `(a) 運用分佈域與四分位數間距定義`, en: `(a) Use range & IQR definitions` },
         { code: "1A", pts: 1, zh: `(a) $a = ${a}$`, en: `(a) $a = ${a}$` },
@@ -1363,7 +1365,7 @@
       question_en: `The stem-and-leaf diagram shows the test scores of $16$ students:\n(a) Find the median, lower quartile and inter-quartile range.\n(b) If one student is randomly selected, find the probability that their score is at least $${thr}$.`,
       svg,
       solution_zh: `(a) 中位數 $= \\dfrac{${arr[7]} + ${arr[8]}}{2} = ${med}$\n下四分位數 $Q_1 = \\dfrac{${arr[3]} + ${arr[4]}}{2} = ${q1}$，上四分位數 $Q_3 = \\dfrac{${arr[11]} + ${arr[12]}}{2} = ${q3}$\n四分位數間距 $= ${q3} - ${q1} = ${iqr}$\n(b) 得分 $\\ge ${thr}$ 有 $${fav}$ 人，概率 $= \\dfrac{${fav}}{16} = ${prob}$。`,
-      solution_en: `(a) Median $= ${med}$, $Q_1 = ${q1}$, $Q_3 = ${q3}$, IQR $= ${iqr}$.\n(b) Probability $= \\dfrac{${fav}}{16} = ${prob}$.`,
+      solution_en: `(a) Median $= \\dfrac{${arr[7]} + ${arr[8]}}{2} = ${med}$, $Q_1 = \\dfrac{${arr[3]} + ${arr[4]}}{2} = ${q1}$, $Q_3 = \\dfrac{${arr[11]} + ${arr[12]}}{2} = ${q3}$, IQR $= ${q3} - ${q1} = ${iqr}$.\n(b) Scores $\\ge ${thr}$: $${fav}$ students, so probability $= \\dfrac{${fav}}{16} = ${prob}$.`,
       rubric: [
         { code: "1A", pts: 1, zh: `(a) 中位數 $${med}$`, en: `(a) Median $${med}$` },
         { code: "1A", pts: 1, zh: `(a) 下四分位數 $${q1}$`, en: `(a) Lower quartile $${q1}$` },
