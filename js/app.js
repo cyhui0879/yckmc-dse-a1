@@ -812,13 +812,13 @@
             <div class="form-group">
               <label>${t("pwdModeLabel")}</label>
               <select id="gen-pwd-mode" class="form-control">
+                <option value="uniform" selected>${t("pwdModeUniform")}</option>
                 <option value="random">${t("pwdModeRandom")}</option>
-                <option value="uniform">${t("pwdModeUniform")}</option>
               </select>
             </div>
             <div class="form-group">
               <label>${t("uniformPwdLabel")}</label>
-              <input id="gen-uniform-pwd" class="form-control mono" value="yckmc2026" />
+              <input id="gen-uniform-pwd" class="form-control mono" value="123456" />
             </div>
             <div class="form-group">
               <label>${t("genModeLabel")}</label>
@@ -839,6 +839,7 @@
             <p class="card-desc">${Store.lang === "zh" ? "可直接修改學生姓名；學生首次登入後可自行更改密碼。" : "Edit student names inline; students can change their password after signing in."}</p>
           </div>
           <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-amber" data-action="reset-class-123456">🔑 ${Store.lang === "zh" ? "一鍵重設全班密碼為 123456" : "Reset All to 123456"}</button>
             <button class="btn btn-sm btn-outline" onclick="window.print()">🖨 ${t("printRoster")}</button>
             <button class="btn btn-sm btn-emerald" data-action="export-roster-csv">📥 ${t("exportCsv")}</button>
             <button class="btn btn-sm btn-outline" data-action="copy-roster">📋 ${t("copyRoster")}</button>
@@ -1496,6 +1497,12 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             selectQuestion(next);
             render();
           }
+        } else if (act === "reset-class-123456") {
+          if (!confirm(Store.lang === "zh" ? "確定要將本班所有學生密碼重設為 123456？" : "Reset all students in your class to password 123456?")) return;
+          el.disabled = true;
+          const cnt = await Store.resetClassStudentPasswords(state.user.username, "123456");
+          showToast(Store.lang === "zh" ? `已將 ${cnt} 位學生密碼重設為 123456！` : `Reset ${cnt} students to 123456!`);
+          render();
         } else if (act === "export-roster-csv") {
           const students = Store.getStudentsByTeacher(state.user.username);
           const header = "Class,SeatNo,DisplayName,Username,InitialPassword\n";

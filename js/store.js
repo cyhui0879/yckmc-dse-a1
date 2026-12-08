@@ -74,16 +74,29 @@
     },
 
     _loadLocal(baseKeyring) {
+      const vaultSigKey = "yckmc_dsea1_vault_mac_v2";
+      const curMac = this.vaultCiphertext ? this.vaultCiphertext.mac : "";
+      const prevMac = localStorage.getItem(vaultSigKey) || "";
+      const vaultRotated = !!(curMac && prevMac && prevMac !== curMac);
+      if (curMac) localStorage.setItem(vaultSigKey, curMac);
+      if (vaultRotated) {
+        sessionStorage.removeItem(SS_SESSION);
+      }
+
       try {
-        const u = localStorage.getItem(LS_USERS);
+        const u = vaultRotated ? null : localStorage.getItem(LS_USERS);
         if (u) {
           const parsed = JSON.parse(u);
-          // Ensure every base keyring account exists if missing
           const map = new Map(parsed.map((x) => [x.username.toLowerCase(), x]));
           (baseKeyring || []).forEach((bk) => {
-            if (!map.has(bk.username.toLowerCase())) map.set(bk.username.toLowerCase(), bk);
+            const key = bk.username.toLowerCase();
+            const existing = map.get(key);
+            if (!existing || (bk.updated_at && (!existing.updated_at || bk.updated_at > existing.updated_at))) {
+              map.set(key, bk);
+            }
           });
           this.users = Array.from(map.values());
+          this._saveLocalUsers();
         } else {
           this.users = baseKeyring || [];
           this._saveLocalUsers();
@@ -137,8 +150,16 @@
 
     // --- Cryptographic Login & Session Restore ---
     async login(username, password) {
-      const uname = (username || "").trim().toLowerCase();
-      const user = this.users.find((u) => u.username.toLowerCase() === uname);
+      let uname = (username || "").trim().toLowerCase();
+      let user = this.users.find((u) => u.username.toLowerCase() === uname);
+      // Friendly normalization: allow "6a1" / "6A1" to match "6a01"
+      if (!user) {
+        const m = uname.match(/^([0-9][a-z])([1-9])$/);
+        if (m) {
+          uname = m[1] + "0" + m[2];
+          user = this.users.find((u) => u.username.toLowerCase() === uname);
+        }
+      }
       if (!user || !user.active) return null;
 
       const cmk = await Crypto.unwrapCMKForUser(user, password);
@@ -339,6 +360,32 @@
       if (this.sbClient) {
         await this.sbClient.from("yckmc_users").delete().eq("username", username);
       }
+    },
+
+    async resetClassStudentPasswords(teacherUsername, newPlainPassword = "123456") {
+      if (!this.activeCMK) throw new Error("Vault key not unlocked");
+      const now = new Date().toISOString();
+      const updated = [];
+      for (let i = 0; i < this.users.length; i++) {
+        const u = this.users[i];
+        if (u.role === "student" && (!teacherUsername || u.teacher_username === teacherUsername)) {
+          const wrapped = await Crypto.wrapCMKForUser(u.username, newPlainPassword, this.activeCMK, 30000);
+          this.users[i] = {
+            ...u,
+            salt: wrapped.salt,
+            iter: wrapped.iter,
+            wrapped_key: wrapped.wrapped_key,
+            initial_password: newPlainPassword,
+            updated_at: now
+          };
+          updated.push(this.users[i]);
+        }
+      }
+      this._saveLocalUsers();
+      if (this.sbClient && updated.length) {
+        await this.sbClient.from("yckmc_users").upsert(updated, { onConflict: "username" });
+      }
+      return updated.length;
     },
 
     async batchGenerateStudents({ teacherUsername, className, prefix, count, pwdMode, uniformPwd, genMode }) {
