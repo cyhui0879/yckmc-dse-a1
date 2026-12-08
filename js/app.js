@@ -333,8 +333,10 @@
         const matches = allQ.filter((q) => q.year === y && questionMatchesTopic(q, tp.id));
         const firstQ = matches[0];
         let stClass = "";
+        let isOos = false;
         let titleTip = `${y} ${topicLabel(tp)} (${val})`;
         if (firstQ) {
+          isOos = !!firstQ.outOfSyllabus;
           if (firstQ.status === "pending") {
             stClass = "st-reserved";
           } else {
@@ -344,14 +346,19 @@
               else if (att.earned_marks > 0) stClass = "st-partial";
               else stClass = "st-zero";
               titleTip += ` — ${att.earned_marks}/${att.full_marks}`;
+            } else if (isOos) {
+              stClass = "st-oos";
             }
+          }
+          if (isOos) {
+            titleTip += " · " + (Store.lang === "zh" ? (firstQ.outOfSyllabusTag_zh || "已刪減課題") : (firstQ.outOfSyllabusTag_en || "Out of Syllabus"));
           }
         }
         return `
           <td class="${is2026 ? "col-2026" : ""}">
             <button class="matrix-cell-btn ${stClass}" title="${esc(titleTip)}"
               data-jump-topic="${tp.id}" data-jump-year="${y}" data-jump-qid="${firstQ ? firstQ.id : ""}">
-              ${val}
+              ${val}${isOos ? "<sup style='font-size:9px;margin-left:1px;'>刪</sup>" : ""}
             </button>
           </td>
         `;
@@ -407,6 +414,7 @@
           <span><span class="legend-dot" style="background:#d1fae5;border:1px solid #34d399;"></span>${t("legendFull")}</span>
           <span><span class="legend-dot" style="background:#fef3c7;border:1px solid #fbbf24;"></span>${t("legendPartial")}</span>
           <span><span class="legend-dot" style="background:#ffedd5;border:1px dashed #fb923c;"></span>${t("legendReserved")}</span>
+          <span><span class="legend-dot" style="background:#f3e8ff;border:1px dashed #c084fc;"></span>${Store.lang === "zh" ? "已刪減課題（如極坐標，保留參考）" : "Out of Syllabus (e.g. Polar Coord., Reference Only)"}</span>
         </div>
 
         <div class="table-scroll">
@@ -579,7 +587,10 @@
               return `
                 <button class="q-list-item ${current && current.id === q.id ? "active" : ""}" data-select-q="${q.id}">
                   <div>
-                    <div style="font-weight:700;font-size:13.5px;color:var(--navy-900);">${q.year} Q${q.qnum}</div>
+                    <div style="font-weight:700;font-size:13.5px;color:var(--navy-900);display:flex;align-items:center;gap:5px;">
+                      <span>${q.year} Q${q.qnum}</span>
+                      ${q.outOfSyllabus ? `<span class="q-badge badge-oos" style="font-size:10px;padding:1px 5px;">${isZh ? "已刪減" : "Removed"}</span>` : ""}
+                    </div>
                     <div style="font-size:11.5px;color:var(--slate-500);">${esc(topicLabel(tp))}</div>
                   </div>
                   ${badge}
@@ -606,6 +617,7 @@
                     ${statusBadge}
                     <strong style="font-size:17px;color:var(--navy-900);">${current.year} HKDSE · ${t("questionNo").replace("{n}", current.qnum)}</strong>
                     <span class="q-badge badge-blue">${esc(tp.zh)} / ${esc(tp.en)}</span>
+                    ${current.outOfSyllabus ? `<span class="q-badge badge-oos">⚠ ${esc(isZh ? (current.outOfSyllabusTag_zh || "已刪減課題") : (current.outOfSyllabusTag_en || "Out of Syllabus"))}</span>` : ""}
                     ${subBadges}
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -613,6 +625,15 @@
                     ${att ? `<span class="q-badge ${att.earned_marks >= att.full_marks ? "badge-emerald" : "badge-amber"}">${isZh ? "已評分" : "Marked"}: ${att.earned_marks}/${att.full_marks}</span>` : ""}
                   </div>
                 </div>
+
+                ${current.outOfSyllabus ? `
+                  <div class="oos-banner">
+                    <strong>⚠ ${isZh ? "課程修訂提示：" : "Curriculum Note:"}</strong>
+                    ${isZh
+                      ? `本題涉及「<strong>${esc((current.outOfSyllabusTag_zh || "極坐標").replace(/^已刪減課題：/, ""))}</strong>」，屬現行 HKDSE 課程已刪減課題。系統保留此歷屆真題作參考，但於「🎲 隨機甲一組卷」時將不會出現此題型。`
+                      : `This question involves <strong>${esc((current.outOfSyllabusTag_en || "Polar Coordinates").replace(/^Out of Syllabus:\s*/i, ""))}</strong>, which has been removed from the current HKDSE syllabus. It is retained here for historical reference and automatically excluded from Random A(1) Paper generation.`}
+                  </div>
+                ` : ""}
 
                 <div class="q-body">${formatRichText(isZh ? current.question_zh : current.question_en)}</div>
 
@@ -1147,7 +1168,7 @@
                     <td class="mono"><strong>${q.year} Q${q.qnum}</strong></td>
                     <td>${esc(topicLabel(tp))}</td>
                     <td class="mono">${q.marks}</td>
-                    <td>${badge}</td>
+                    <td>${badge}${q.outOfSyllabus ? ` <span class="q-badge badge-oos">${Store.lang === "zh" ? "已刪減" : "Removed"}</span>` : ""}</td>
                     <td style="max-width:340px;font-size:12.5px;color:var(--slate-600);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                       ${esc((q.question_zh || "").replace(/\$\$?/g, "").replace(/\\dfrac|\\frac|\\text|\\times|\\le|\\ge|\\angle|\\triangle/g, " ").replace(/\n/g, " ").slice(0, 72))}
                     </td>

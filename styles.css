@@ -421,6 +421,19 @@ textarea.form-control { resize: vertical; min-height: 82px; }
 .matrix-cell-btn.st-partial { background: var(--amber-100); color: #92400e; border-color: #fbbf24; }
 .matrix-cell-btn.st-zero { background: var(--rose-100); color: #9f1239; border-color: #fb7185; }
 .matrix-cell-btn.st-reserved { background: #ffedd5; color: #9a3412; border-style: dashed; border-color: #fb923c; }
+.matrix-cell-btn.st-oos { background: #f3e8ff; color: #6b21a8; border-style: dashed; border-color: #c084fc; position: relative; }
+.badge-oos { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+.oos-banner {
+  background: #faf5ff;
+  border: 1px solid #d8b4fe;
+  border-left: 4px solid #9333ea;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #581c87;
+  line-height: 1.55;
+}
 
 .legend-row {
   display: flex;

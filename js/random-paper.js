@@ -359,7 +359,7 @@
     };
   }
 
-  // 8. Coordinate Geometry & Transformation (3 marks — matches 2025/2026 3-mark blueprint!)
+  // 8. Coordinate Geometry & Transformation (3 marks — Rectangular Coordinates ONLY; Polar Coordinates removed from DSE syllabus)
   function genCoordGeo(rng, qnum) {
     // Point P(x0, y0) rotated 90° anticlockwise about O -> Q(-y0, x0); R = P translated horizontally/vertically
     // Then check if PQ is perpendicular to OQ or find slope/distance cleanly!
@@ -525,10 +525,17 @@
     };
   }
 
+  function isExcludedOutOfSyllabus(q) {
+    if (!q) return true;
+    if (q.outOfSyllabus) return true;
+    const txt = (q.question_zh || "") + " " + (q.question_en || "");
+    return /極坐標|polar coordinate/i.test(txt);
+  }
+
   function generatePastPaperMix(paperCode, allOfficialQuestions) {
     const code = (paperCode || randomPaperCode()).toUpperCase().trim();
     const rng = createRng(code + "::PAST");
-    const pool = (allOfficialQuestions || []).filter((q) => q.status !== "pending");
+    const pool = (allOfficialQuestions || []).filter((q) => q.status !== "pending" && !isExcludedOutOfSyllabus(q));
     if (pool.length < 9) return generateAlgorithmicPaper(code);
 
     // Classic HKDSE Section A(1) 35-mark slot blueprint:
