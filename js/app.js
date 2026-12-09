@@ -1657,7 +1657,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
 
   function renderAdminAccountsView() {
     const isZh = Store.lang === "zh";
-    const allClasses = Array.from(new Set(Store.users.filter((u) => u.role !== "admin" && u.class_name).map((u) => u.class_name))).sort();
+    const allClasses = Array.from(new Set(Store.users.filter((u) => u.role !== "admin" && !isGuestUser(u) && u.class_name).map((u) => u.class_name))).sort();
     const list = getAdminFilteredAccounts();
     const existingSet = new Set(Store.users.map((u) => u.username));
     state.admSelected = state.admSelected.filter((u) => existingSet.has(u));
@@ -1696,13 +1696,13 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           <div class="form-group" style="margin-bottom:0;">
             <label>${isZh ? "班別篩選" : "Filter by Class"}</label>
             <select id="adm-class-filter" class="form-control">
-              <option value="all">${isZh ? "全部班別 (6A–6E)" : "All Classes"}</option>
+              <option value="all">${isZh ? "全部班別 (5A–5D, 6A–6E)" : "All Classes (5A–5D, 6A–6E)"}</option>
               ${allClasses.map((c) => `<option value="${esc(c)}" ${state.admClassFilter === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label>${isZh ? "搜尋帳號或姓名" : "Search Username / Name"}</label>
-            <input id="adm-acc-search" class="form-control" value="${esc(state.admSearch)}" placeholder="${isZh ? "例如 6a01 或 6B…" : "e.g. 6a01 or 6B..."}" />
+            <input id="adm-acc-search" class="form-control" value="${esc(state.admSearch)}" placeholder="${isZh ? "例如 5a01、6a01 或 5B…" : "e.g. 5a01, 6a01 or 5B..."}" />
           </div>
         </div>
 
