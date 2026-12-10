@@ -269,11 +269,12 @@
               <div class="login-logo-box">
                 <img src="assets/yckmc-logo.png" alt="YCKMC Logo" class="login-logo-img" />
               </div>
-              <div class="school-crest">YCKMC</div>
+              <div class="login-school-text">
+                <h1>${t("schoolName")}</h1>
+                <p class="sub">${t("schoolSub")}</p>
+              </div>
             </div>
-            <h1>${t("schoolName")}</h1>
-            <p class="sub">${t("schoolSub")}</p>
-            <span class="sys-badge">${t("appTitle")}</span>
+            <div><span class="sys-badge">${t("appTitle")}</span></div>
           </div>
           <div class="login-body">
             <h2 style="margin:0 0 4px;font-size:18px;color:var(--navy-900);">${t("loginTitle")}</h2>
