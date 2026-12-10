@@ -265,7 +265,12 @@
 
         <div class="login-card">
           <div class="login-hero">
-            <div class="school-crest">YCKMC</div>
+            <div class="login-brand-row">
+              <div class="login-logo-box">
+                <img src="assets/yckmc-logo.png" alt="YCKMC Logo" class="login-logo-img" />
+              </div>
+              <div class="school-crest">YCKMC</div>
+            </div>
             <h1>${t("schoolName")}</h1>
             <p class="sub">${t("schoolSub")}</p>
             <span class="sys-badge">${t("appTitle")}</span>
@@ -320,7 +325,9 @@
       <header class="app-header">
         <div class="header-inner">
           <div class="brand-block">
-            <div class="brand-logo">YCK</div>
+            <div class="brand-logo">
+              <img src="assets/yckmc-logo.png" alt="YCKMC Logo" class="brand-logo-img" />
+            </div>
             <div>
               <div class="brand-title">${t("schoolName")} · ${t("appShort")}</div>
               <div class="brand-sub">${t("schoolSub")} (2012–2026)</div>
