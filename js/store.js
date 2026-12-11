@@ -59,8 +59,8 @@
       this.lang = localStorage.getItem(LS_LANG) || "zh";
       // Load public keyring & encrypted vault in parallel
       const [krRes, vtRes] = await Promise.all([
-        fetch("data/keyring.json", { cache: "no-store" }),
-        fetch("data/vault.enc.json", { cache: "no-store" })
+        fetch("data/keyring.json?v=20261211a", { cache: "no-store" }),
+        fetch("data/vault.enc.json?v=20261211a", { cache: "no-store" })
       ]);
       if (!krRes.ok || !vtRes.ok) {
         throw new Error("Failed to load encrypted vault resources. Please serve over HTTPS or localhost.");

@@ -104,24 +104,30 @@
   function renderQuestionSvg(svgStr) {
     const raw = String(svgStr || "").trim();
     if (!raw) return "";
-    let out = raw;
-    const vbMatch = raw.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
-    if (vbMatch && /^<svg\b/i.test(raw)) {
-      const vw = parseFloat(vbMatch[1]) || 320;
-      const vh = parseFloat(vbMatch[2]) || 200;
-      const scale = Math.min(1.2, 540 / vw, 265 / vh);
-      const dispW = Math.max(120, Math.round(vw * scale));
-      const dispH = Math.max(70, Math.round(vh * scale));
-      const hasW = /^<svg\b[^>]*\bwidth\s*=/i.test(raw);
-      const hasH = /^<svg\b[^>]*\bheight\s*=/i.test(raw);
-      const hasPAR = /^<svg\b[^>]*\bpreserveAspectRatio\s*=/i.test(raw);
-      const extra =
-        (hasW ? "" : ` width="${dispW}"`) +
-        (hasH ? "" : ` height="${dispH}"`) +
-        (hasPAR ? "" : ` preserveAspectRatio="xMidYMid meet"`);
-      if (extra) out = raw.replace(/^<svg\b/i, `<svg${extra}`);
+    if (!/^<svg\b/i.test(raw)) {
+      return `<div class="q-svg-wrap">${raw}</div>`;
     }
-    return `<div class="q-svg-wrap">${out}</div>`;
+    const vbMatch = raw.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+    const vw = vbMatch ? (parseFloat(vbMatch[1]) || 320) : 320;
+    const vh = vbMatch ? (parseFloat(vbMatch[2]) || 200) : 200;
+    const scale = Math.min(1.2, 540 / vw, 265 / vh);
+    const dispW = Math.max(120, Math.round(vw * scale));
+    const dispH = Math.max(70, Math.round(vh * scale));
+
+    let svgDoc = raw;
+    const hasXmlns = /^<svg\b[^>]*\bxmlns\s*=/i.test(svgDoc);
+    const hasW = /^<svg\b[^>]*\bwidth\s*=/i.test(svgDoc);
+    const hasH = /^<svg\b[^>]*\bheight\s*=/i.test(svgDoc);
+    const hasFont = /^<svg\b[^>]*\bfont-family\s*=/i.test(svgDoc);
+    const extra =
+      (hasXmlns ? "" : ' xmlns="http://www.w3.org/2000/svg"') +
+      (hasW ? "" : ` width="${vw}"`) +
+      (hasH ? "" : ` height="${vh}"`) +
+      (hasFont ? "" : ' font-family="PingFang HK, Microsoft JhengHei, Noto Sans TC, Arial, sans-serif"');
+    if (extra) svgDoc = svgDoc.replace(/^<svg\b/i, `<svg${extra}`);
+
+    const dataUri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgDoc);
+    return `<div class="q-svg-wrap"><img class="q-svg" src="${dataUri}" width="${dispW}" height="${dispH}" style="width:${dispW}px;max-width:100%;height:auto;aspect-ratio:${vw}/${vh};" alt="試題附圖 / Figure" /></div>`;
   }
 
   function getTopicById(id) {
@@ -1295,6 +1301,7 @@
             <div class="form-group">
               <label>附圖 SVG 代碼（選填，留空則無附圖）</label>
               <textarea id="qe-svg" class="form-control mono" rows="2" placeholder="<svg viewBox='0 0 300 200' class='q-svg'>...</svg>">${esc(q.svg || "")}</textarea>
+              ${q.svg ? renderQuestionSvg(q.svg) : ""}
             </div>
 
             <div class="two-col">

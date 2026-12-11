@@ -617,12 +617,13 @@ textarea.form-control { resize: vertical; min-height: 82px; }
 .q-svg-wrap {
   margin: 18px 0;
   padding: 14px;
-  background: #fcfdff;
+  background: #ffffff;
   border: 1px solid var(--slate-200);
   border-radius: var(--radius-sm);
   display: block;
   text-align: center;
   overflow-x: auto;
+  break-inside: avoid;
 }
 .q-svg {
   display: block;
@@ -630,6 +631,7 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   max-width: 100%;
   max-height: 270px;
   height: auto;
+  background: #ffffff;
 }
 
 .scheme-panel {
@@ -834,6 +836,7 @@ textarea.form-control { resize: vertical; min-height: 82px; }
 
 @media print {
   .app-header, .nav-bar, .no-print, .rnd-score-banner { display: none !important; }
+  .q-svg-wrap, .q-svg { display: block !important; visibility: visible !important; break-inside: avoid; }
   body { background: #fff; font-size: 13px; }
   .main-wrap { padding: 0; max-width: 100%; }
   .card, .rnd-paper-card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; margin-bottom: 14px; padding: 14px 16px; }
