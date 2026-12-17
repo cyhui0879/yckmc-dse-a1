@@ -4,6 +4,7 @@
 
   const state = {
     user: null,
+    section: "A1", // "A1" | "A2"
     tab: "matrix",
     // Notes filter
     noteCat: "all",
@@ -130,8 +131,32 @@
     return `<div class="q-svg-wrap"><img class="q-svg" src="${dataUri}" width="${dispW}" height="${dispH}" style="width:${dispW}px;max-width:100%;height:auto;aspect-ratio:${vw}/${vh};" alt="試題附圖 / Figure" /></div>`;
   }
 
+  function getActiveTopics() {
+    return state.section === "A2" ? (window.YCKMC_A2_TOPICS || []) : (window.YCKMC_TOPICS || []);
+  }
+
+  function getAllTopicsCombined() {
+    return (window.YCKMC_TOPICS || []).concat(window.YCKMC_A2_TOPICS || []);
+  }
+
   function getTopicById(id) {
-    return (window.YCKMC_TOPICS || []).find((tp) => tp.id === id) || { id, zh: id, en: id };
+    return getAllTopicsCombined().find((tp) => tp.id === id) || { id, zh: id, en: id };
+  }
+
+  function switchSection(sec) {
+    const next = sec === "A2" ? "A2" : "A1";
+    if (state.section === next) return;
+    state.section = next;
+    state.filterTopic = "all";
+    state.selectedQId = null;
+    state.noteCat = "all";
+    state.rndPaper = null;
+    state.rndCode = "";
+    state.rndTopicId = next === "A2" ? "a2_polynomials" : "indices";
+    state.rndCount = next === "A2" ? 3 : 5;
+    state.rndRevealMap = {};
+    state.rndChecked = {};
+    render();
   }
 
   function topicLabel(tp) {
@@ -147,7 +172,7 @@
   }
 
   function getFilteredQuestions() {
-    const all = Store.getAllQuestions();
+    const all = Store.getAllQuestions(state.section);
     const uname = state.user ? state.user.username : "";
     return all.filter((q) => {
       if (!questionMatchesTopic(q, state.filterTopic)) return false;
@@ -186,12 +211,16 @@
     render();
   }
 
-  function computeUserStats(username) {
-    const attempts = Store.getUserAttempts(username);
+  function computeUserStats(username, section) {
+    const sec = section || state.section || "A1";
+    const topics = sec === "A2" ? (window.YCKMC_A2_TOPICS || []) : (window.YCKMC_TOPICS || []);
+    const topicIds = new Set(topics.map((tp) => tp.id));
+    const secQIds = new Set(Store.getAllQuestions(sec).map((q) => q.id));
+    const attempts = Store.getUserAttempts(username).filter((a) => secQIds.has(a.question_id) || topicIds.has(a.topic_id));
     const totalDone = attempts.length;
     let earned = 0, full = 0;
     const byTopic = {};
-    (window.YCKMC_TOPICS || []).forEach((tp) => {
+    topics.forEach((tp) => {
       byTopic[tp.id] = { earned: 0, full: 0, count: 0 };
     });
     attempts.forEach((a) => {
@@ -216,11 +245,12 @@
   }
 
   function getTabsForRole(role, user) {
+    const rndLabel = state.section === "A2" ? t("nav_random_a2") : t("nav_random");
     if (isGuestUser(user)) {
       return [
         { id: "matrix", label: t("nav_matrix") },
         { id: "practice", label: t("nav_practice") },
-        { id: "random", label: t("nav_random") }
+        { id: "random", label: rndLabel }
       ];
     }
     if (role === "admin") {
@@ -232,7 +262,7 @@
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
         { id: "practice", label: t("nav_practice") },
-        { id: "random", label: t("nav_random") },
+        { id: "random", label: rndLabel },
         { id: "cloud", label: t("nav_cloud") }
       ];
     }
@@ -243,7 +273,7 @@
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
         { id: "practice", label: t("nav_practice") },
-        { id: "random", label: t("nav_random") },
+        { id: "random", label: rndLabel },
         { id: "qbank", label: t("nav_qbank") }
       ];
     }
@@ -251,7 +281,7 @@
       { id: "matrix", label: t("nav_matrix") },
       { id: "notes", label: t("nav_notes") },
       { id: "practice", label: t("nav_practice") },
-      { id: "random", label: t("nav_random") },
+      { id: "random", label: rndLabel },
       { id: "analytics", label: t("nav_analytics") }
     ];
   }
@@ -357,6 +387,10 @@
       </header>
       <nav class="nav-bar">
         <div class="nav-inner">
+          <div class="sec-switcher" role="tablist" aria-label="Section Switcher">
+            <button class="sec-pill ${state.section === "A1" ? "active-a1" : ""}" data-switch-sec="A1">📘 ${Store.lang === "zh" ? "甲部(1) A1" : "Sec A(1)"}</button>
+            <button class="sec-pill ${state.section === "A2" ? "active-a2" : ""}" data-switch-sec="A2">📙 ${Store.lang === "zh" ? "甲部(2) A2" : "Sec A(2)"}</button>
+          </div>
           ${tabs.map((tb) => `
             <button class="nav-tab ${state.tab === tb.id ? "active" : ""}" data-tab="${tb.id}">${tb.label}</button>
           `).join("")}
@@ -366,11 +400,13 @@
   }
 
   function renderMatrixView() {
+    const isA2 = state.section === "A2";
     const years = window.YCKMC_YEARS;
-    const topics = window.YCKMC_TOPICS;
-    const allQ = Store.getAllQuestions();
-    const stats = computeUserStats(state.user.username);
+    const topics = getActiveTopics();
+    const allQ = Store.getAllQuestions(state.section);
+    const stats = computeUserStats(state.user.username, state.section);
     const officialCount = allQ.filter((q) => q.status !== "pending").length;
+    const reservedCount = allQ.filter((q) => q.status === "pending").length;
 
     const weakestLabel = stats.weakTopics.length
       ? stats.weakTopics.slice(0, 2).map((id) => topicLabel(getTopicById(id))).join("、")
@@ -433,12 +469,12 @@
         <div class="kpi-card">
           <div class="kpi-label">${t("kpi_done")}</div>
           <div class="kpi-val">${stats.totalDone} <span style="font-size:15px;color:var(--slate-500);font-weight:600;">/ ${officialCount}</span></div>
-          <div class="kpi-sub">2012–2025 真題 + 2026 預留 9 題</div>
+          <div class="kpi-sub">2012–2025 真題 + 2026 預留 ${reservedCount} 題</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">${t("kpi_avg")}</div>
           <div class="kpi-val" style="color:${stats.avgPct >= 75 ? "var(--emerald-600)" : stats.avgPct >= 50 ? "var(--amber-600)" : "var(--navy-900)"};">${stats.avgPct}%</div>
-          <div class="kpi-sub">換算卷一甲(1) ≈ ${Math.round(stats.avgPct * 0.35 * 10) / 10} / 35</div>
+          <div class="kpi-sub">${isA2 ? "換算卷一甲(2)" : "換算卷一甲(1)"} ≈ ${Math.round(stats.avgPct * 0.35 * 10) / 10} / 35</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">${t("kpi_marks")}</div>
@@ -455,7 +491,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">${t("matrixTitle")}</h2>
+            <h2 class="card-title">${isA2 ? t("matrixTitle_a2") : t("matrixTitle")}</h2>
             <p class="card-desc">${t("matrixDesc")}</p>
           </div>
           <button class="btn btn-sm btn-blue" data-action="go-practice-all">${t("nav_practice")} →</button>
@@ -481,7 +517,7 @@
             <tbody>
               ${rowsHtml}
               <tr style="background:#f1f5f9;font-weight:800;">
-                <td style="text-align:left;padding:8px 12px;">${t("totalRow")}</td>
+                <td style="text-align:left;padding:8px 12px;">${isA2 ? t("totalRow_a2") : t("totalRow")}</td>
                 ${years.map((y) => `<td class="${y === 2026 ? "col-2026" : ""}">35</td>`).join("")}
                 <td>525</td>
               </tr>
@@ -493,21 +529,29 @@
   }
 
   function renderNotesView() {
-    const cats = [
-      { id: "all", label: t("allCategories") },
-      { id: "algebra", label: t("cat_algebra") },
-      { id: "number", label: t("cat_number") },
-      { id: "geometry", label: t("cat_geometry") },
-      { id: "stats", label: t("cat_stats") }
-    ];
-    const topics = window.YCKMC_TOPICS.filter((tp) => state.noteCat === "all" || tp.category === state.noteCat);
+    const isA2 = state.section === "A2";
+    const cats = isA2
+      ? [
+          { id: "all", label: t("allCategories") },
+          { id: "algebra", label: t("cat_algebra") },
+          { id: "geometry", label: t("cat_geometry") },
+          { id: "stats", label: t("cat_stats") }
+        ]
+      : [
+          { id: "all", label: t("allCategories") },
+          { id: "algebra", label: t("cat_algebra") },
+          { id: "number", label: t("cat_number") },
+          { id: "geometry", label: t("cat_geometry") },
+          { id: "stats", label: t("cat_stats") }
+        ];
+    const topics = getActiveTopics().filter((tp) => state.noteCat === "all" || tp.category === state.noteCat);
     const isZh = Store.lang === "zh";
 
     return `
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">${t("notesTitle")}</h2>
+            <h2 class="card-title">${isA2 ? t("notesTitle_a2") : t("notesTitle")}</h2>
             <p class="card-desc">${t("notesSubtitle")}</p>
           </div>
           <button class="btn btn-sm btn-outline no-print" onclick="window.print()">🖨 ${isZh ? "列印溫習重點" : "Print Notes"}</button>
@@ -524,7 +568,7 @@
           const yearsAppeared = Object.keys(tp.matrix);
           const totalM = Object.values(tp.matrix).reduce((sum, v) => {
             if (typeof v === "number") return sum + v;
-            return sum + String(v).split("+").reduce((s2, x) => s2 + Number(x), 0);
+            return sum + String(v).split("+").reduce((s2, x) => s2 + (parseInt(x, 10) || 0), 0);
           }, 0);
           const n = tp.notes;
           const formulas = isZh ? n.formulas_zh : n.formulas_en;
@@ -591,8 +635,8 @@
           <div>
             <label style="font-size:12px;font-weight:700;color:var(--slate-600);display:block;margin-bottom:4px;">${t("filterTopic")}</label>
             <select id="pf-topic" class="form-control">
-              <option value="all">${t("allTopics")}</option>
-              ${window.YCKMC_TOPICS.map((tp) => `
+              <option value="all">${state.section === "A2" ? (isZh ? "全部 8 個甲二課題" : "All 8 Section A(2) Topics") : t("allTopics")}</option>
+              ${getActiveTopics().map((tp) => `
                 <option value="${tp.id}" ${state.filterTopic === tp.id ? "selected" : ""}>${tp.order}. ${esc(tp.zh)} (${esc(tp.en)})</option>
               `).join("")}
             </select>
@@ -669,6 +713,7 @@
               return `
                 <div class="q-meta-bar">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="q-badge ${current.section === "A2" ? "badge-amber" : "badge-navy"}">${current.section === "A2" ? (isZh ? "甲部(2)" : "Sec A(2)") : (isZh ? "甲部(1)" : "Sec A(1)")}</span>
                     ${statusBadge}
                     <strong style="font-size:17px;color:var(--navy-900);">${current.year} HKDSE · ${t("questionNo").replace("{n}", current.qnum)}</strong>
                     <span class="q-badge badge-blue">${esc(tp.zh)} / ${esc(tp.en)}</span>
@@ -765,8 +810,9 @@
 
   function renderAnalyticsView() {
     const isZh = Store.lang === "zh";
-    const stats = computeUserStats(state.user.username);
-    const allQ = Store.getAllQuestions();
+    const topics = getActiveTopics();
+    const stats = computeUserStats(state.user.username, state.section);
+    const allQ = Store.getAllQuestions(state.section);
     const qMap = new Map(allQ.map((q) => [q.id, q]));
     const mistakes = stats.attempts
       .filter((a) => a.earned_marks < a.full_marks)
@@ -775,7 +821,7 @@
     return `
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">${t("topicMasteryTitle")}</h2>
+          <h2 class="card-title">${t("topicMasteryTitle")} (${state.section === "A2" ? (isZh ? "甲部(2)" : "Section A(2)") : (isZh ? "甲部(1)" : "Section A(1)")})</h2>
         </div>
         <div class="table-scroll">
           <table class="data-table">
@@ -789,7 +835,7 @@
               </tr>
             </thead>
             <tbody>
-              ${window.YCKMC_TOPICS.map((tp) => {
+              ${topics.map((tp) => {
                 const v = stats.byTopic[tp.id] || { earned: 0, full: 0, count: 0 };
                 const pct = v.full > 0 ? Math.round((v.earned / v.full) * 100) : 0;
                 const barColor = v.count === 0 ? "#cbd5e1" : pct >= 80 ? "#10b981" : pct >= 60 ? "#f59e0b" : "#f43f5e";
@@ -989,14 +1035,16 @@
 
   function renderClassStatsView() {
     const isAdmin = state.user.role === "admin";
+    const topics = getActiveTopics();
+    const secLabel = state.section === "A2" ? (Store.lang === "zh" ? "甲部(2)" : "Sec A(2)") : (Store.lang === "zh" ? "甲部(1)" : "Sec A(1)");
     const students = isAdmin ? Store.getAllStudents() : Store.getStudentsByTeacher(state.user.username);
-    const totalAttempts = students.reduce((s, stu) => s + computeUserStats(stu.username).totalDone, 0);
+    const totalAttempts = students.reduce((s, stu) => s + computeUserStats(stu.username, state.section).totalDone, 0);
 
     // Aggregate topic mastery across these students
     const topicAgg = {};
-    window.YCKMC_TOPICS.forEach((tp) => { topicAgg[tp.id] = { earned: 0, full: 0, count: 0 }; });
+    topics.forEach((tp) => { topicAgg[tp.id] = { earned: 0, full: 0, count: 0 }; });
     students.forEach((stu) => {
-      const st = computeUserStats(stu.username);
+      const st = computeUserStats(stu.username, state.section);
       Object.entries(st.byTopic).forEach(([tid, v]) => {
         if (topicAgg[tid]) {
           topicAgg[tid].earned += v.earned;
@@ -1010,7 +1058,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">📊 ${t("classStatsTitle")} ${isAdmin ? "(全級中六 All Classes)" : "(" + esc(state.user.class_name) + ")"}</h2>
+            <h2 class="card-title">📊 ${t("classStatsTitle")} — ${secLabel} ${isAdmin ? "(全級 All Classes)" : "(" + esc(state.user.class_name) + ")"}</h2>
             <p class="card-desc">${students.length} ${Store.lang === "zh" ? "位學生 · 累計作答" : "students · total attempts"} ${totalAttempts}</p>
           </div>
           <button class="btn btn-sm btn-emerald no-print" data-action="export-grades-csv">📥 ${t("exportGradesCsv")}</button>
@@ -1056,7 +1104,7 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title" style="margin-bottom:12px;">${Store.lang === "zh" ? "全班／全級 17 課題平均得分率" : "Group Topic Mastery Across 17 Topics"}</h3>
+        <h3 class="card-title" style="margin-bottom:12px;">${Store.lang === "zh" ? `全班／全級 ${topics.length} 個${secLabel}課題平均得分率` : `Group Topic Mastery Across ${topics.length} ${secLabel} Topics`}</h3>
         <div class="table-scroll">
           <table class="data-table">
             <thead>
@@ -1067,7 +1115,7 @@
               </tr>
             </thead>
             <tbody>
-              ${window.YCKMC_TOPICS.map((tp) => {
+              ${topics.map((tp) => {
                 const v = topicAgg[tp.id];
                 const pct = v.full > 0 ? Math.round((v.earned / v.full) * 100) : 0;
                 const barColor = v.count === 0 ? "#cbd5e1" : pct >= 80 ? "#10b981" : pct >= 60 ? "#f59e0b" : "#f43f5e";
@@ -1165,7 +1213,7 @@
   }
 
   function renderQBankView() {
-    const allQ = Store.getAllQuestions().filter((q) => {
+    const allQ = Store.getAllQuestions(state.section).filter((q) => {
       if (state.qbank2026Only && q.year !== 2026) return false;
       if (state.qbankSearch) {
         const s = state.qbankSearch.toLowerCase();
@@ -1270,7 +1318,7 @@
               <div class="form-group">
                 <label>課題 Topic</label>
                 <select id="qe-topic" class="form-control">
-                  ${window.YCKMC_TOPICS.map((tp) => `<option value="${tp.id}" ${q.topicId === tp.id ? "selected" : ""}>${tp.order}. ${esc(tp.zh)} (${esc(tp.en)})</option>`).join("")}
+                  ${getActiveTopics().map((tp) => `<option value="${tp.id}" ${q.topicId === tp.id ? "selected" : ""}>${tp.order}. ${esc(tp.zh)} (${esc(tp.en)})</option>`).join("")}
                 </select>
               </div>
               <div class="form-group">
@@ -1446,22 +1494,35 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
   }
 
   function generateRandomPaper(mode, customCode, topicId, count) {
-    const RP = window.YCKMC_RandomPaper;
+    const isA2 = state.section === "A2";
+    const RP = isA2 ? window.YCKMC_RandomPaperA2 : window.YCKMC_RandomPaper;
     if (!RP) return;
     const m = mode || state.rndMode || "algo";
-    const tid = topicId || state.rndTopicId || "indices";
-    const cnt = count ? parseInt(count, 10) : (state.rndCount || 5);
+    const defaultTid = isA2 ? "a2_polynomials" : "indices";
+    const validTopics = new Set(RP.supportedTopics || []);
+    const tid = (topicId && validTopics.has(topicId)) ? topicId : (validTopics.has(state.rndTopicId) ? state.rndTopicId : defaultTid);
+    const cnt = count ? parseInt(count, 10) : (state.rndCount || (isA2 ? 3 : 5));
     const code = (customCode && customCode.trim()) ? customCode.trim().toUpperCase() : RP.randomPaperCode();
     state.rndMode = m;
     state.rndTopicId = tid;
     state.rndCount = cnt;
     state.rndCode = code;
-    if (m === "topic") {
-      state.rndPaper = RP.generateTopicDrillPaper(code, tid, cnt);
-    } else if (m === "past") {
-      state.rndPaper = RP.generatePastPaperMix(code, Store.getAllQuestions());
+    if (isA2) {
+      if (m === "topic") {
+        state.rndPaper = RP.generateTopicDrillPaperA2(code, tid, cnt);
+      } else if (m === "past") {
+        state.rndPaper = RP.generatePastPaperMixA2(code, Store.getAllQuestions("A2"));
+      } else {
+        state.rndPaper = RP.generateAlgorithmicPaperA2(code);
+      }
     } else {
-      state.rndPaper = RP.generateAlgorithmicPaper(code);
+      if (m === "topic") {
+        state.rndPaper = RP.generateTopicDrillPaper(code, tid, cnt);
+      } else if (m === "past") {
+        state.rndPaper = RP.generatePastPaperMix(code, Store.getAllQuestions("A1"));
+      } else {
+        state.rndPaper = RP.generateAlgorithmicPaper(code);
+      }
     }
     state.rndRevealMap = {};
     state.rndChecked = {};
@@ -1469,7 +1530,11 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
 
   function renderRandomPaperView() {
     const isZh = Store.lang === "zh";
-    if (!state.rndPaper) generateRandomPaper(state.rndMode, state.rndCode, state.rndTopicId, state.rndCount);
+    const isA2 = state.section === "A2";
+    const activeTopics = getActiveTopics();
+    if (!state.rndPaper || (isA2 && state.rndPaper.section !== "A2") || (!isA2 && state.rndPaper.section === "A2")) {
+      generateRandomPaper(state.rndMode, "", state.rndTopicId, state.rndCount);
+    }
     const paper = state.rndPaper;
     const qs = paper ? paper.questions : [];
     const totalMarks = paper ? paper.totalMarks : 35;
@@ -1493,10 +1558,16 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       <div class="card no-print">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🎲 ${isZh ? "HKDSE 卷一甲部(1) 隨機試卷與指定課題出題器" : "HKDSE Paper 1 Section A(1) Random Paper & Topic Drill Generator"}</h2>
-            <p class="card-desc">${isZh
-              ? "可一鍵生成完整 9 題 35 分甲一模擬卷，或選擇「指定甲一課題」針對 17 個課題中任一課題生成全新隨機練習（已全面排除極坐標）。老師分享試卷編號即可全班同步同卷！"
-              : "Generate a complete 9-question (35-mark) Section A(1) paper OR target any of the 17 topics with fresh randomized drills (Polar Coordinates excluded). Share Paper Code for instant class sync!"}</p>
+            <h2 class="card-title">🎲 ${isA2
+              ? (isZh ? "HKDSE 卷一甲部(2) 隨機試卷與指定課題出題器" : "HKDSE Paper 1 Section A(2) Random Paper & Topic Drill Generator")
+              : (isZh ? "HKDSE 卷一甲部(1) 隨機試卷與指定課題出題器" : "HKDSE Paper 1 Section A(1) Random Paper & Topic Drill Generator")}</h2>
+            <p class="card-desc">${isA2
+              ? (isZh
+                ? "可一鍵生成完整 5 題 35 分甲二模擬卷（Q10–Q14），或選擇「指定甲二課題」針對 8 個課題中任一課題生成全新隨機長題目（每課題涵蓋 3 種不同題型）。老師分享試卷編號即可全班同步同卷！"
+                : "Generate a complete 5-question (35-mark) Section A(2) paper (Q10–Q14) OR target any of the 8 Section A(2) topics with fresh randomized long questions. Share Paper Code for instant class sync!")
+              : (isZh
+                ? "可一鍵生成完整 9 題 35 分甲一模擬卷，或選擇「指定甲一課題」針對 17 個課題中任一課題生成全新隨機練習（已全面排除極坐標）。老師分享試卷編號即可全班同步同卷！"
+                : "Generate a complete 9-question (35-mark) Section A(1) paper OR target any of the 17 topics with fresh randomized drills (Polar Coordinates excluded). Share Paper Code for instant class sync!")}</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             ${state.mockRunning
@@ -1510,15 +1581,21 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           <div class="form-group" style="margin-bottom:0;">
             <label>${isZh ? "出題模式" : "Generation Mode"}</label>
             <select id="rnd-mode-sel" class="form-control">
-              <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isZh ? "✨ 全新隨機參數完整甲一卷（9題 · 35分）" : "✨ Fresh Complete A(1) Paper (9 Qs · 35m)"}</option>
-              <option value="past" ${state.rndMode === "past" ? "selected" : ""}>${isZh ? "📚 2012–2025 歷屆真題隨機組卷（9題 · 35分）" : "📚 2012–2025 Past-Paper Mix (9 Qs · 35m)"}</option>
-              <option value="topic" ${state.rndMode === "topic" ? "selected" : ""}>${isZh ? "🎯 指定甲一課題隨機操練（自選 17 課題）" : "🎯 Specific Topic Random Drill (All 17 Topics)"}</option>
+              <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isA2
+                ? (isZh ? "✨ 全新隨機參數完整甲二卷（5題 · 35分）" : "✨ Fresh Complete A(2) Paper (5 Qs · 35m)")
+                : (isZh ? "✨ 全新隨機參數完整甲一卷（9題 · 35分）" : "✨ Fresh Complete A(1) Paper (9 Qs · 35m)")}</option>
+              <option value="past" ${state.rndMode === "past" ? "selected" : ""}>${isA2
+                ? (isZh ? "📚 2012–2025 歷屆甲二真題隨機組卷（5題 · 35分）" : "📚 2012–2025 Past A(2) Mix (5 Qs · 35m)")
+                : (isZh ? "📚 2012–2025 歷屆真題隨機組卷（9題 · 35分）" : "📚 2012–2025 Past-Paper Mix (9 Qs · 35m)")}</option>
+              <option value="topic" ${state.rndMode === "topic" ? "selected" : ""}>${isA2
+                ? (isZh ? "🎯 指定甲二課題隨機操練（自選 8 課題）" : "🎯 Specific A(2) Topic Drill (All 8 Topics)")
+                : (isZh ? "🎯 指定甲一課題隨機操練（自選 17 課題）" : "🎯 Specific Topic Random Drill (All 17 Topics)")}</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label>${isZh ? "試卷編號（全班同步用 Paper Code）" : "Paper Code (for Class Sync)"}</label>
             <div style="display:flex;gap:6px;">
-              <input id="rnd-code-inp" class="form-control mono" value="${esc(paper.code)}" placeholder="YCK-48291" />
+              <input id="rnd-code-inp" class="form-control mono" value="${esc(paper.code)}" placeholder="${isA2 ? "A2-48291" : "YCK-48291"}" />
               <button class="btn btn-sm btn-outline" data-action="rnd-load-code">${isZh ? "載入" : "Load"}</button>
               <button class="btn btn-sm btn-outline" data-action="rnd-copy-code" title="Copy">📋</button>
             </div>
@@ -1533,9 +1610,11 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         ${isTopicMode ? `
           <div class="two-col" style="background:var(--blue-50);border:1px solid var(--blue-100);border-radius:10px;padding:12px 14px;margin-bottom:14px;">
             <div class="form-group" style="margin-bottom:0;">
-              <label>🎯 ${isZh ? "選擇指定甲一課題（17 課題全支援）" : "Select Specific Section A(1) Topic (All 17 Topics)"}</label>
+              <label>🎯 ${isA2
+                ? (isZh ? "選擇指定甲二課題（8 課題全支援）" : "Select Specific Section A(2) Topic (All 8 Topics)")
+                : (isZh ? "選擇指定甲一課題（17 課題全支援）" : "Select Specific Section A(1) Topic (All 17 Topics)")}</label>
               <select id="rnd-topic-sel" class="form-control">
-                ${(window.YCKMC_TOPICS || []).map((tp) => `
+                ${activeTopics.map((tp) => `
                   <option value="${tp.id}" ${state.rndTopicId === tp.id ? "selected" : ""}>${tp.order}. ${esc(tp.zh)} (${esc(tp.en)})${tp.id === "coord_geo" ? (isZh ? " — 僅直角坐標" : " — Rect. Only") : ""}</option>
                 `).join("")}
               </select>
@@ -1543,7 +1622,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             <div class="form-group" style="margin-bottom:0;">
               <label>${isZh ? "生成題數" : "Number of Questions"}</label>
               <select id="rnd-count-sel" class="form-control">
-                ${[1, 3, 5, 8, 10].map((c) => `
+                ${(isA2 ? [1, 3, 5, 8] : [1, 3, 5, 8, 10]).map((c) => `
                   <option value="${c}" ${Number(state.rndCount) === c ? "selected" : ""}>${c} ${isZh ? "題" : (c === 1 ? "Question" : "Questions")}</option>
                 `).join("")}
               </select>
@@ -1567,10 +1646,10 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       <div class="print-exam-header">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
-            <div style="font-size:18px;font-weight:800;color:#0f294a;">${t("schoolName")} · ${isZh ? "數學科（中六級）" : "Mathematics Department (S6)"}</div>
+            <div style="font-size:18px;font-weight:800;color:#0f294a;">${t("schoolName")} · ${isZh ? "數學科" : "Mathematics Department"}</div>
             <div style="font-size:14px;font-weight:700;margin-top:2px;">${isTopicMode
-              ? (isZh ? `HKDSE 試卷一甲部(1) 指定課題隨機操練：${esc(activeTopicObj.zh)}（${qs.length} 題 · 總分 ${totalMarks} 分）` : `HKDSE Paper 1 Section A(1) Topic Drill: ${esc(activeTopicObj.en)} (${qs.length} Qs · ${totalMarks} Marks)`)
-              : (isZh ? "HKDSE 試卷一甲部(1) 隨機操練卷（35 分 · 建議時限 35 分鐘）" : "HKDSE Paper 1 Section A(1) Practice Paper (35 Marks · 35 Mins)")}</div>
+              ? (isZh ? `HKDSE 試卷一${isA2 ? "甲部(2)" : "甲部(1)"} 指定課題隨機操練：${esc(activeTopicObj.zh)}（${qs.length} 題 · 總分 ${totalMarks} 分）` : `HKDSE Paper 1 Section ${isA2 ? "A(2)" : "A(1)"} Topic Drill: ${esc(activeTopicObj.en)} (${qs.length} Qs · ${totalMarks} Marks)`)
+              : (isZh ? `HKDSE 試卷一${isA2 ? "甲部(2)" : "甲部(1)"} 隨機操練卷（35 分 · 建議時限 35 分鐘）` : `HKDSE Paper 1 Section ${isA2 ? "A(2)" : "A(1)"} Practice Paper (35 Marks · 35 Mins)`)}</div>
           </div>
           <div class="mono" style="text-align:right;font-size:12.5px;">
             <div><strong>Paper Code:</strong> ${esc(paper.code)}</div>
@@ -2087,9 +2166,13 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           }).join("\n");
           downloadText(`YCKMC_DSEA1_Grades.csv`, header + body, "text/csv;charset=utf-8");
         } else if (act === "new-question") {
+          const isA2 = state.section === "A2";
+          const existing2026 = Store.getAllQuestions(state.section).filter((q) => q.year === 2026);
+          const nextNum = isA2 ? Math.max(10, existing2026.length + 10) : (existing2026.length + 1);
           state.editingQuestion = {
-            id: "2026-Q" + (Store.getAllQuestions().filter((q) => q.year === 2026).length + 1),
-            year: 2026, qnum: 1, topicId: "indices", marks: 3, status: "custom",
+            id: "2026-Q" + nextNum,
+            section: state.section,
+            year: 2026, qnum: nextNum, topicId: isA2 ? "a2_polynomials" : "indices", marks: isA2 ? 7 : 3, status: "custom",
             question_zh: "", question_en: "", svg: "", solution_zh: "", solution_en: "",
             rubric: [
               { code: "1M", pts: 1, zh: "", en: "" },
@@ -2220,6 +2303,13 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         }
         state.rndChecked[qid] = cur;
         render();
+      });
+    });
+
+    // Section A(1) / A(2) Switcher
+    document.querySelectorAll("[data-switch-sec]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchSection(btn.dataset.switchSec);
       });
     });
 
@@ -2414,6 +2504,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         }));
         const qObj = {
           id: document.getElementById("qe-id").value.trim(),
+          section: (state.editingQuestion && state.editingQuestion.section) || state.section || "A1",
           year: parseInt(document.getElementById("qe-year").value, 10),
           qnum: parseInt(document.getElementById("qe-qnum").value, 10),
           topicId: document.getElementById("qe-topic").value,

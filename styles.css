@@ -319,8 +319,43 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   margin: 0 auto;
   padding: 0 20px;
   display: flex;
+  align-items: center;
   gap: 4px;
   overflow-x: auto;
+}
+.sec-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
+  border-radius: 999px;
+  padding: 3px;
+  margin-right: 10px;
+  flex-shrink: 0;
+  gap: 2px;
+}
+.sec-pill {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--slate-600);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.sec-pill:hover { color: var(--navy-900); }
+.sec-pill.active-a1 {
+  background: var(--navy-900);
+  color: var(--white);
+  box-shadow: 0 1px 4px rgba(15, 41, 74, 0.25);
+}
+.sec-pill.active-a2 {
+  background: #b45309;
+  color: var(--white);
+  box-shadow: 0 1px 4px rgba(180, 83, 9, 0.28);
 }
 .nav-tab {
   padding: 13px 16px;

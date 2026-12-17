@@ -59,8 +59,8 @@
       this.lang = localStorage.getItem(LS_LANG) || "zh";
       // Load public keyring & encrypted vault in parallel
       const [krRes, vtRes] = await Promise.all([
-        fetch("data/keyring.json?v=20261211a", { cache: "no-store" }),
-        fetch("data/vault.enc.json?v=20261211a", { cache: "no-store" })
+        fetch("data/keyring.json?v=20261217a", { cache: "no-store" }),
+        fetch("data/vault.enc.json?v=20261217a", { cache: "no-store" })
       ]);
       if (!krRes.ok || !vtRes.ok) {
         throw new Error("Failed to load encrypted vault resources. Please serve over HTTPS or localhost.");
@@ -163,7 +163,9 @@
       const decrypted = await Crypto.decryptVault(this.vaultCiphertext, cmk64);
       window.YCKMC_YEARS = decrypted.years || [];
       window.YCKMC_TOPICS = decrypted.topics || [];
-      window.YCKMC_QUESTIONS = decrypted.questions || [];
+      window.YCKMC_QUESTIONS = (decrypted.questions || []).map((q) => ({ section: "A1", ...q }));
+      window.YCKMC_A2_TOPICS = decrypted.a2_topics || [];
+      window.YCKMC_A2_QUESTIONS = (decrypted.a2_questions || []).map((q) => ({ section: "A2", ...q }));
       this.activeCMK = cmk64;
     },
 
@@ -172,6 +174,8 @@
       window.YCKMC_YEARS = [];
       window.YCKMC_TOPICS = [];
       window.YCKMC_QUESTIONS = [];
+      window.YCKMC_A2_TOPICS = [];
+      window.YCKMC_A2_QUESTIONS = [];
     },
 
     // --- Cryptographic Login & Session Restore ---
@@ -535,11 +539,23 @@
     },
 
     // --- Questions ---
-    getAllQuestions() {
-      const base = (window.YCKMC_QUESTIONS || []).slice();
+    getAllQuestions(section) {
+      const a1 = (window.YCKMC_QUESTIONS || []).slice();
+      const a2 = (window.YCKMC_A2_QUESTIONS || []).slice();
       const map = new Map();
-      base.forEach((q) => map.set(q.id, q));
-      Object.values(this.customQuestions).forEach((cq) => map.set(cq.id, cq));
+      const inferSec = (q) => q.section || (String(q.topicId || "").startsWith("a2_") || Number(q.qnum) >= 10 ? "A2" : "A1");
+      if (!section || section === "ALL" || section === "A1") {
+        a1.forEach((q) => map.set(q.id, { section: "A1", ...q }));
+      }
+      if (!section || section === "ALL" || section === "A2") {
+        a2.forEach((q) => map.set(q.id, { section: "A2", ...q }));
+      }
+      Object.values(this.customQuestions).forEach((cq) => {
+        const s = inferSec(cq);
+        if (!section || section === "ALL" || section === s) {
+          map.set(cq.id, { ...cq, section: s });
+        }
+      });
       return Array.from(map.values()).sort((a, b) => a.year - b.year || a.qnum - b.qnum);
     },
 
