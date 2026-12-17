@@ -40,6 +40,11 @@
     admSearch: "",
     admSelected: [],
     admNewPwd: "123456",
+    // Teacher/Admin Usage Monitor state
+    monStatus: "all", // "all" | "active7d" | "stale" | "never"
+    monClass: "all",
+    monSearch: "",
+    monSort: "last_active", // "last_active" | "seat" | "time" | "attempts"
     // Toast & Login Error
     loginError: "",
     toastMsg: "",
@@ -257,6 +262,7 @@
       return [
         { id: "teachers", label: t("nav_teachers") },
         { id: "admin_accounts", label: t("nav_admin_accounts") },
+        { id: "monitor", label: t("nav_monitor") },
         { id: "class_stats", label: t("nav_class_stats") },
         { id: "qbank", label: t("nav_qbank") },
         { id: "matrix", label: t("nav_matrix") },
@@ -268,8 +274,9 @@
     }
     if (role === "teacher") {
       return [
-        { id: "students", label: t("nav_students") },
+        { id: "monitor", label: t("nav_monitor") },
         { id: "class_stats", label: t("nav_class_stats") },
+        { id: "students", label: t("nav_students") },
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
         { id: "practice", label: t("nav_practice") },
@@ -1883,6 +1890,308 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     `;
   }
 
+  // ==================== STUDENT USAGE MONITOR ====================
+  function formatDuration(sec, isZh) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s === 0) return isZh ? "0 分鐘" : "0m";
+    if (s < 60) return isZh ? "< 1 分鐘" : "<1m";
+    const mins = Math.round(s / 60);
+    if (mins < 60) return isZh ? `${mins} 分鐘` : `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return isZh ? (rem ? `${hrs} 小時 ${rem} 分` : `${hrs} 小時`) : (rem ? `${hrs}h ${rem}m` : `${hrs}h`);
+  }
+
+  function formatRelativeTime(isoStr, isZh) {
+    if (!isoStr) return isZh ? "從未登入" : "Never";
+    const dt = new Date(isoStr);
+    if (isNaN(dt.getTime())) return isZh ? "從未登入" : "Never";
+    const now = new Date();
+    const diffMs = now.getTime() - dt.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const hhmm = `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    const sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+    if (diffMin < 2) return isZh ? "剛剛" : "Just now";
+    if (sameDay) return isZh ? `今天 ${hhmm}` : `Today ${hhmm}`;
+    const diffDays = Math.floor(diffMs / 86400000);
+    if (diffDays <= 1) return isZh ? `昨天 ${hhmm}` : `Yesterday ${hhmm}`;
+    if (diffDays <= 7) return isZh ? `${diffDays} 日前` : `${diffDays}d ago`;
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  function formatTabLabel(sec, tab, isZh) {
+    if (!tab) return "—";
+    const sTxt = sec === "A2" ? (isZh ? "甲二" : "A2") : (isZh ? "甲一" : "A1");
+    const mapZh = { matrix: "矩陣總覽", notes: "溫習重點", practice: "試題操練", random: "隨機組卷", analytics: "錯題分析" };
+    const mapEn = { matrix: "Matrix", notes: "Notes", practice: "Practice", random: "Random", analytics: "Analytics" };
+    const tTxt = (isZh ? mapZh[tab] : mapEn[tab]) || tab;
+    return `${sTxt} · ${tTxt}`;
+  }
+
+  function getMonitorStudentRows() {
+    const isAdmin = state.user.role === "admin";
+    const allStudents = isAdmin ? Store.getAllStudents() : Store.getStudentsByTeacher(state.user.username);
+    const nowMs = Date.now();
+    const sevenDaysMs = 7 * 86400000;
+    return allStudents.map((s) => {
+      const usage = Store.getUsage(s.username);
+      const a1 = computeUserStats(s.username, "A1");
+      const a2 = computeUserStats(s.username, "A2");
+      const totalAtt = a1.totalDone + a2.totalDone;
+      const totalFull = a1.full + a2.full;
+      const totalEarned = a1.earned + a2.earned;
+      const overallPct = totalFull > 0 ? Math.round((totalEarned / totalFull) * 100) : 0;
+      const lastIso = usage.last_active_at || usage.last_login_at || "";
+      const lastMs = lastIso ? new Date(lastIso).getTime() : 0;
+      const hasUsed = Boolean(lastMs > 0 || usage.login_count > 0 || totalAtt > 0 || usage.random_count > 0);
+      const status = !hasUsed ? "never" : (nowMs - lastMs <= sevenDaysMs ? "active7d" : "stale");
+      return {
+        student: s,
+        usage,
+        a1,
+        a2,
+        totalAtt,
+        overallPct,
+        lastIso,
+        lastMs,
+        hasUsed,
+        status
+      };
+    });
+  }
+
+  function renderMonitorView() {
+    const isZh = Store.lang === "zh";
+    const isAdmin = state.user.role === "admin";
+    const allRows = getMonitorStudentRows();
+    const classList = Array.from(new Set(allRows.map((r) => r.student.class_name).filter(Boolean))).sort();
+
+    // Class-scoped base rows (Admin can filter by class; Teacher already sees their own class)
+    const scopedRows = (isAdmin && state.monClass !== "all")
+      ? allRows.filter((r) => r.student.class_name === state.monClass)
+      : allRows;
+
+    const totalStu = scopedRows.length;
+    const usedCount = scopedRows.filter((r) => r.hasUsed).length;
+    const active7dCount = scopedRows.filter((r) => r.status === "active7d").length;
+    const staleCount = scopedRows.filter((r) => r.status === "stale").length;
+    const neverRows = scopedRows.filter((r) => r.status === "never");
+    const activeRate = totalStu > 0 ? Math.round((usedCount / totalStu) * 100) : 0;
+    const totalSecAll = scopedRows.reduce((s, r) => s + (Number(r.usage.total_active_sec) || 0), 0);
+    const avgSecUsed = usedCount > 0 ? Math.round(totalSecAll / usedCount) : 0;
+    const totalPastAtt = scopedRows.reduce((s, r) => s + r.totalAtt, 0);
+    const totalRandAll = scopedRows.reduce((s, r) => s + (Number(r.usage.random_count) || 0), 0);
+
+    // 7-Day Daily Active Students Trend
+    const last7Days = [];
+    for (let d = 6; d >= 0; d--) {
+      const dt = new Date(Date.now() - d * 86400000);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const lbl = `${dt.getMonth() + 1}/${dt.getDate()}`;
+      let activeStuCount = 0;
+      scopedRows.forEach((r) => {
+        if (r.usage.daily && r.usage.daily[key]) activeStuCount++;
+      });
+      last7Days.push({ key, lbl, count: activeStuCount });
+    }
+    const maxDayCount = Math.max(1, ...last7Days.map((x) => x.count));
+
+    // Apply status + search + sort
+    let filtered = scopedRows.filter((r) => {
+      if (state.monStatus !== "all" && r.status !== state.monStatus) return false;
+      if (state.monSearch) {
+        const q = state.monSearch.toLowerCase();
+        if (
+          !r.student.username.toLowerCase().includes(q) &&
+          !(r.student.display_name || "").toLowerCase().includes(q) &&
+          !(r.student.class_name || "").toLowerCase().includes(q)
+        ) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (state.monSort === "time") return (b.usage.total_active_sec || 0) - (a.usage.total_active_sec || 0);
+      if (state.monSort === "attempts") return (b.totalAtt + (b.usage.random_count || 0)) - (a.totalAtt + (a.usage.random_count || 0));
+      if (state.monSort === "seat") {
+        return (a.student.class_name || "").localeCompare(b.student.class_name || "") || (a.student.seat_no || 0) - (b.student.seat_no || 0);
+      }
+      // default: last_active desc, then class/seat asc
+      if (b.lastMs !== a.lastMs) return b.lastMs - a.lastMs;
+      return (a.student.class_name || "").localeCompare(b.student.class_name || "") || (a.student.seat_no || 0) - (b.student.seat_no || 0);
+    });
+
+    const scopeTitle = isAdmin
+      ? (state.monClass === "all" ? (isZh ? "全級所有班別" : "All Classes") : state.monClass)
+      : esc(state.user.class_name || "");
+
+    return `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">${isZh ? "曾使用學生 / 使用率" : "Active Students / Rate"}</div>
+          <div class="kpi-val" style="color:var(--emerald-600);">${usedCount} <span style="font-size:15px;color:var(--slate-500);font-weight:600;">/ ${totalStu} (${activeRate}%)</span></div>
+          <div class="kpi-sub">${isZh ? `🟢 近 7 日活躍：${active7dCount} 人` : `🟢 Active last 7d: ${active7dCount}`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">${isZh ? "需跟進學生" : "Needs Follow-Up"}</div>
+          <div class="kpi-val" style="color:${neverRows.length > 0 ? "var(--rose-600)" : "var(--emerald-600)"};">${neverRows.length} <span style="font-size:14px;color:var(--slate-500);font-weight:600;">${isZh ? "人從未登入" : "never logged in"}</span></div>
+          <div class="kpi-sub">${isZh ? `🟡 超過 7 日未登入：${staleCount} 人` : `🟡 >7d inactive: ${staleCount}`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">${isZh ? "累計在線學習時長" : "Total Active Study Time"}</div>
+          <div class="kpi-val">${formatDuration(totalSecAll, isZh)}</div>
+          <div class="kpi-sub">${isZh ? `活躍學生人均：${formatDuration(avgSecUsed, isZh)}` : `Avg per active: ${formatDuration(avgSecUsed, isZh)}`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">${isZh ? "總操練活動量" : "Total Practice Volume"}</div>
+          <div class="kpi-val">${totalPastAtt + totalRandAll}</div>
+          <div class="kpi-sub">${isZh ? `歷屆真題 ${totalPastAtt} 題 · 隨機組卷 ${totalRandAll} 份` : `Past Qs: ${totalPastAtt} · Random: ${totalRandAll}`}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📡 ${isZh ? `學生使用情況監察（${scopeTitle}）` : `Student Usage Monitor (${scopeTitle})`}</h2>
+            <p class="card-desc">${isZh
+              ? "自動記錄學生登入次數、最後活躍時間、實際在線學習時長（含閒置暫停機制）、甲一／甲二真題進度及隨機組卷次數，並即時同步至 Supabase 雲端。"
+              : "Automatically tracks logins, last active time, idle-aware active study duration, Section A(1)/A(2) past-paper attempts, and random drills via Supabase Cloud."}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${Store.isCloudMode() ? `<button class="btn btn-sm btn-outline no-print" data-action="pull-cloud">🔄 ${isZh ? "刷新雲端數據" : "Refresh Cloud"}</button>` : ""}
+            <button class="btn btn-sm btn-emerald no-print" data-action="export-monitor-csv">📥 ${isZh ? "匯出使用監察 CSV" : "Export Usage CSV"}</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--slate-600);margin-bottom:6px;">
+            📈 ${isZh ? "近 7 日每日活躍學生人數趨勢" : "Daily Active Students (Last 7 Days)"}
+          </div>
+          <div class="usage-chart">
+            ${last7Days.map((d) => {
+              const hPct = Math.round((d.count / maxDayCount) * 100);
+              return `
+                <div class="usage-bar-col">
+                  <span class="usage-bar-val">${d.count}</span>
+                  <div class="usage-bar-track">
+                    <div class="usage-bar-fill" style="height:${d.count > 0 ? Math.max(10, hPct) : 0}%;"></div>
+                  </div>
+                  <span class="usage-bar-lbl">${d.lbl}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        ${neverRows.length > 0 && state.monStatus !== "active7d" ? `
+          <div class="alert-warn-box">
+            <strong>🔔 ${isZh ? `尚未登入提醒（共 ${neverRows.length} 人）：` : `Never Logged In (${neverRows.length}):`}</strong>
+            ${neverRows.slice(0, 12).map((r) => `<span class="mono" style="margin-right:6px;">${esc(r.student.display_name)}(${esc(r.student.username)})</span>`).join("")}
+            ${neverRows.length > 12 ? (isZh ? `……等共 ${neverRows.length} 人（可於下方篩選「🔴 從未登入」查看完整名單）` : `... (${neverRows.length} total)`) : ""}
+          </div>
+        ` : ""}
+
+        <div class="${isAdmin ? "three-col" : "three-col"}" style="margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "活躍狀態篩選" : "Activity Status"}</label>
+            <select id="mon-status-sel" class="form-control">
+              <option value="all" ${state.monStatus === "all" ? "selected" : ""}>${isZh ? `全部學生 (${totalStu})` : `All Students (${totalStu})`}</option>
+              <option value="active7d" ${state.monStatus === "active7d" ? "selected" : ""}>${isZh ? `🟢 近 7 日活躍 (${active7dCount})` : `🟢 Active 7d (${active7dCount})`}</option>
+              <option value="stale" ${state.monStatus === "stale" ? "selected" : ""}>${isZh ? `🟡 超過 7 日未登入 (${staleCount})` : `🟡 Inactive >7d (${staleCount})`}</option>
+              <option value="never" ${state.monStatus === "never" ? "selected" : ""}>${isZh ? `🔴 從未登入 (${neverRows.length})` : `🔴 Never Logged In (${neverRows.length})`}</option>
+            </select>
+          </div>
+          ${isAdmin ? `
+            <div class="form-group" style="margin-bottom:0;">
+              <label>${isZh ? "班別篩選" : "Filter by Class"}</label>
+              <select id="mon-class-sel" class="form-control">
+                <option value="all">${isZh ? "全部班別" : "All Classes"}</option>
+                ${classList.map((c) => `<option value="${esc(c)}" ${state.monClass === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+          ` : `
+            <div class="form-group" style="margin-bottom:0;">
+              <label>${isZh ? "排序方式" : "Sort By"}</label>
+              <select id="mon-sort-sel" class="form-control">
+                <option value="last_active" ${state.monSort === "last_active" ? "selected" : ""}>${isZh ? "最近活躍時間（最新優先）" : "Last Active (Recent First)"}</option>
+                <option value="seat" ${state.monSort === "seat" ? "selected" : ""}>${isZh ? "班別及學號順序" : "Class & Seat No."}</option>
+                <option value="time" ${state.monSort === "time" ? "selected" : ""}>${isZh ? "累計在線時長（最高優先）" : "Study Time (Highest)"}</option>
+                <option value="attempts" ${state.monSort === "attempts" ? "selected" : ""}>${isZh ? "總操練量（最多優先）" : "Total Practice (Highest)"}</option>
+              </select>
+            </div>
+          `}
+          <div class="form-group" style="margin-bottom:0;">
+            <label>${isZh ? "搜尋學生姓名或帳號" : "Search Student"}</label>
+            <input id="mon-search-inp" class="form-control" value="${esc(state.monSearch)}" placeholder="${isZh ? "例如 6a01、5A…" : "e.g. 6a01, 5A..."}" />
+          </div>
+        </div>
+
+        ${isAdmin ? `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label style="font-size:12.5px;font-weight:700;color:var(--slate-600);">${isZh ? "排序：" : "Sort:"}</label>
+              <select id="mon-sort-sel" class="form-control" style="width:auto;padding:5px 10px;font-size:13px;">
+                <option value="last_active" ${state.monSort === "last_active" ? "selected" : ""}>${isZh ? "最近活躍時間" : "Last Active"}</option>
+                <option value="seat" ${state.monSort === "seat" ? "selected" : ""}>${isZh ? "班別及學號" : "Class & Seat"}</option>
+                <option value="time" ${state.monSort === "time" ? "selected" : ""}>${isZh ? "累計在線時長" : "Study Time"}</option>
+                <option value="attempts" ${state.monSort === "attempts" ? "selected" : ""}>${isZh ? "總操練量" : "Practice Count"}</option>
+              </select>
+            </div>
+          </div>
+        ` : ""}
+
+        ${filtered.length === 0 ? `<p style="color:var(--slate-500);padding:14px 0;">${isZh ? "沒有符合篩選條件的學生。" : "No matching students."}</p>` : `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>${isZh ? "狀態" : "Status"}</th>
+                  <th>${isZh ? "班別" : "Class"}</th>
+                  <th>${isZh ? "學生 / 帳號" : "Student"}</th>
+                  <th>${isZh ? "登入次數" : "Logins"}</th>
+                  <th>${isZh ? "最後活躍時間" : "Last Active"}</th>
+                  <th>${isZh ? "累計在線時長" : "Active Time"}</th>
+                  <th>${isZh ? "歷屆真題 (甲一 / 甲二)" : "Past Qs (A1 / A2)"}</th>
+                  <th>${isZh ? "隨機組卷 / 筆記" : "Random / Notes"}</th>
+                  <th>${isZh ? "最近瀏覽" : "Last Page"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((r) => {
+                  const stBadge = r.status === "active7d"
+                    ? `<span class="q-badge badge-emerald">${isZh ? "🟢 活躍" : "🟢 Active"}</span>`
+                    : r.status === "stale"
+                      ? `<span class="q-badge badge-amber">${isZh ? "🟡 逾7日" : "🟡 >7d"}</span>`
+                      : `<span class="q-badge badge-rose">${isZh ? "🔴 未登入" : "🔴 Never"}</span>`;
+                  return `
+                    <tr>
+                      <td>${stBadge}</td>
+                      <td><strong>${esc(r.student.class_name)}</strong></td>
+                      <td>
+                        <strong>${esc(r.student.display_name)}</strong>
+                        <span class="mono" style="font-size:12px;color:var(--slate-500);margin-left:4px;">(${esc(r.student.username)})</span>
+                      </td>
+                      <td class="mono">${r.usage.login_count || 0}</td>
+                      <td style="font-size:12.5px;white-space:nowrap;">${formatRelativeTime(r.lastIso, isZh)}</td>
+                      <td class="mono" style="white-space:nowrap;">${formatDuration(r.usage.total_active_sec, isZh)}</td>
+                      <td style="white-space:nowrap;">
+                        <span class="q-badge badge-navy" style="font-size:11.5px;">甲一 ${r.a1.totalDone}</span>
+                        <span class="q-badge badge-amber" style="font-size:11.5px;">甲二 ${r.a2.totalDone}</span>
+                        ${r.totalAtt > 0 ? `<span style="font-size:12px;font-weight:700;margin-left:4px;color:var(--slate-700);">(${r.overallPct}%)</span>` : ""}
+                      </td>
+                      <td class="mono" style="font-size:12.5px;">🎲 ${r.usage.random_count || 0} · 📖 ${r.usage.notes_views || 0}</td>
+                      <td style="font-size:12.5px;color:var(--slate-600);">${r.hasUsed ? esc(formatTabLabel(r.usage.last_section, r.usage.last_tab, isZh)) : "—"}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  }
+
   function renderMain() {
     if (isGuestUser(state.user) && !["matrix", "practice", "random"].includes(state.tab)) {
       state.tab = "matrix";
@@ -1894,6 +2203,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       case "random": return renderRandomPaperView();
       case "analytics": return renderAnalyticsView();
       case "students": return renderTeacherStudentsView();
+      case "monitor": return (state.user && (state.user.role === "teacher" || state.user.role === "admin")) ? renderMonitorView() : renderMatrixView();
       case "class_stats": return renderClassStatsView();
       case "teachers": return renderAdminTeachersView();
       case "admin_accounts": return renderAdminAccountsView();
@@ -1926,6 +2236,54 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  // ==================== IDLE-AWARE STUDENT ACTIVITY TRACKER ====================
+  let usageLastInteractionMs = Date.now();
+  let usagePendingSec = 0;
+  let usageHeartbeatHandle = null;
+  let usageListenersBound = false;
+
+  function markInteraction() {
+    usageLastInteractionMs = Date.now();
+  }
+
+  function startUsageHeartbeat() {
+    if (!usageListenersBound) {
+      ["click", "keydown", "touchstart", "scroll"].forEach((evt) => {
+        window.addEventListener(evt, markInteraction, { passive: true });
+      });
+      usageListenersBound = true;
+    }
+    stopUsageHeartbeat();
+    if (!state.user || state.user.role !== "student" || isGuestUser(state.user)) return;
+    usageLastInteractionMs = Date.now();
+    usageHeartbeatHandle = setInterval(() => {
+      if (!state.user || state.user.role !== "student" || isGuestUser(state.user)) return;
+      if (document.hidden) return;
+      if (Date.now() - usageLastInteractionMs <= 120000) {
+        usagePendingSec += 30;
+        if (usagePendingSec >= 60) {
+          const secToFlush = usagePendingSec;
+          usagePendingSec = 0;
+          Store.trackStudentUsage(state.user, { addSec: secToFlush, section: state.section, tab: state.tab }, true);
+        }
+      }
+    }, 30000);
+  }
+
+  function stopUsageHeartbeat() {
+    if (usageHeartbeatHandle) clearInterval(usageHeartbeatHandle);
+    usageHeartbeatHandle = null;
+  }
+
+  async function flushUsagePending() {
+    if (!state.user || state.user.role !== "student" || isGuestUser(state.user)) return;
+    if (usagePendingSec > 0) {
+      const s = usagePendingSec;
+      usagePendingSec = 0;
+      await Store.trackStudentUsage(state.user, { addSec: s, section: state.section, tab: state.tab }, true);
+    }
   }
 
   function startMockTimer() {
@@ -1973,7 +2331,11 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           }
           state.loginError = "";
           state.user = user;
-          state.tab = user.role === "admin" ? "teachers" : user.role === "teacher" ? "students" : "matrix";
+          state.tab = user.role === "admin" ? "teachers" : user.role === "teacher" ? "monitor" : "matrix";
+          if (user.role === "student" && !isGuestUser(user)) {
+            Store.trackStudentUsage(user, { login: true, section: state.section, tab: state.tab }, true);
+            startUsageHeartbeat();
+          }
           render();
         } catch (err) {
           state.loginError = err.message || t("loginError");
@@ -1990,6 +2352,8 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
           Store.setLang(Store.lang === "zh" ? "en" : "zh");
           render();
         } else if (act === "logout") {
+          await flushUsagePending();
+          stopUsageHeartbeat();
           stopMockTimer();
           Store.logout();
           state.user = null;
@@ -2009,6 +2373,9 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             topicSel ? topicSel.value : state.rndTopicId,
             countSel ? countSel.value : state.rndCount
           );
+          if (state.user && state.user.role === "student" && !isGuestUser(state.user)) {
+            Store.trackStudentUsage(state.user, { randomPaper: true, section: state.section, tab: "random" }, true);
+          }
           showToast(Store.lang === "zh"
             ? `🎲 已生成新練習 ${state.rndCode}（共 ${state.rndPaper.questions.length} 題 · ${state.rndPaper.totalMarks} 分）！`
             : `🎲 Generated ${state.rndCode} (${state.rndPaper.questions.length} Qs · ${state.rndPaper.totalMarks} marks)!`);
@@ -2078,6 +2445,9 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
               checkedIndices: state.checkedRubric,
               studentNote: state.scratchpad
             });
+            if (state.user.role === "student" && !isGuestUser(state.user)) {
+              Store.trackStudentUsage(state.user, { action: true, section: state.section, tab: "practice" }, true);
+            }
             showToast(t("savedToast"));
             render();
           }
@@ -2154,6 +2524,18 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         } else if (act === "export-class-json") {
           const json = Store.exportClassSync(state.user.username);
           downloadText(`YCKMC_${state.user.class_name}_Sync.json`, json, "application/json");
+        } else if (act === "export-monitor-csv") {
+          const rows = getMonitorStudentRows().filter((r) => {
+            if (state.user.role === "admin" && state.monClass !== "all" && r.student.class_name !== state.monClass) return false;
+            return true;
+          });
+          const header = "Class,SeatNo,StudentName,Username,Status,LoginCount,LastActiveAt,ActiveMinutes,A1Completed,A2Completed,OverallPct,RandomPapers,NotesViews,LastPage\n";
+          const body = rows.map((r) => {
+            const mins = Math.round((r.usage.total_active_sec || 0) / 60);
+            const lp = r.hasUsed ? `${r.usage.last_section || "A1"}:${r.usage.last_tab || ""}` : "";
+            return `"${r.student.class_name}",${r.student.seat_no || 0},"${r.student.display_name}","${r.student.username}","${r.status}",${r.usage.login_count || 0},"${r.lastIso || "Never"}",${mins},${r.a1.totalDone},${r.a2.totalDone},${r.overallPct}%,${r.usage.random_count || 0},${r.usage.notes_views || 0},"${lp}"`;
+          }).join("\n");
+          downloadText(`YCKMC_UsageMonitor_${new Date().toISOString().slice(0, 10)}.csv`, header + body, "text/csv;charset=utf-8");
         } else if (act === "export-grades-csv") {
           const isAdmin = state.user.role === "admin";
           const students = isAdmin ? Store.getAllStudents() : Store.getStudentsByTeacher(state.user.username);
@@ -2306,10 +2688,28 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       });
     });
 
+    // Monitor filters
+    const monStatusSel = document.getElementById("mon-status-sel");
+    if (monStatusSel) monStatusSel.addEventListener("change", () => { state.monStatus = monStatusSel.value; render(); });
+    const monClassSel = document.getElementById("mon-class-sel");
+    if (monClassSel) monClassSel.addEventListener("change", () => { state.monClass = monClassSel.value; render(); });
+    const monSortSel = document.getElementById("mon-sort-sel");
+    if (monSortSel) monSortSel.addEventListener("change", () => { state.monSort = monSortSel.value; render(); });
+    const monSearchInp = document.getElementById("mon-search-inp");
+    if (monSearchInp) {
+      monSearchInp.addEventListener("change", () => { state.monSearch = monSearchInp.value; render(); });
+      monSearchInp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); state.monSearch = monSearchInp.value; render(); }
+      });
+    }
+
     // Section A(1) / A(2) Switcher
     document.querySelectorAll("[data-switch-sec]").forEach((btn) => {
       btn.addEventListener("click", () => {
         switchSection(btn.dataset.switchSec);
+        if (state.user && state.user.role === "student" && !isGuestUser(state.user)) {
+          Store.trackStudentUsage(state.user, { section: state.section, tab: state.tab }, true);
+        }
       });
     });
 
@@ -2317,6 +2717,11 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     document.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.tab = btn.dataset.tab;
+        if (state.user && state.user.role === "student" && !isGuestUser(state.user)) {
+          const delta = { section: state.section, tab: state.tab };
+          if (state.tab === "notes") delta.noteView = true;
+          Store.trackStudentUsage(state.user, delta, true);
+        }
         render();
       });
     });
@@ -2560,7 +2965,10 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       await Store.init();
       state.user = await Store.restoreSession();
       if (state.user) {
-        state.tab = state.user.role === "admin" ? "teachers" : state.user.role === "teacher" ? "students" : "matrix";
+        state.tab = state.user.role === "admin" ? "teachers" : state.user.role === "teacher" ? "monitor" : "matrix";
+        if (state.user.role === "student" && !isGuestUser(state.user)) {
+          startUsageHeartbeat();
+        }
       }
       render();
     } catch (err) {

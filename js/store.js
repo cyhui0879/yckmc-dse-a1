@@ -7,7 +7,9 @@
   const LS_USERS = "yckmc_dsea1_enc_users_v2";
   const LS_DELETED_USERS = "yckmc_dsea1_deleted_users_v1";
   const LS_ATTEMPTS = "yckmc_dsea1_attempts_v1";
+  const LS_USAGE = "yckmc_dsea1_usage_v1";
   const LS_CUSTOM_Q = "yckmc_dsea1_custom_q_v1";
+  const USAGE_QID = "__USAGE__";
   const SS_SESSION = "yckmc_dsea1_session_v2"; // sessionStorage only — cleared when tab closes
   const LS_SB_CONFIG = "yckmc_dsea1_sb_config_v1";
   const LS_SB_DISABLED = "yckmc_dsea1_sb_disabled_v1";
@@ -35,6 +37,7 @@
     sbConfig: null,
     users: [],
     attempts: {},
+    usageMap: {},
     customQuestions: {},
     vaultCiphertext: null,
     activeCMK: null, // Uint8Array(64) held only while logged in
@@ -132,9 +135,21 @@
       }
       try {
         const a = localStorage.getItem(LS_ATTEMPTS);
-        this.attempts = a ? JSON.parse(a) : {};
+        const parsedA = a ? JSON.parse(a) : {};
+        this.attempts = {};
+        Object.entries(parsedA).forEach(([k, v]) => {
+          if (v && v.question_id !== USAGE_QID && !String(k).endsWith("::" + USAGE_QID)) {
+            this.attempts[k] = v;
+          }
+        });
       } catch {
         this.attempts = {};
+      }
+      try {
+        const ug = localStorage.getItem(LS_USAGE);
+        this.usageMap = ug ? JSON.parse(ug) : {};
+      } catch {
+        this.usageMap = {};
       }
       try {
         const q = localStorage.getItem(LS_CUSTOM_Q);
@@ -150,8 +165,142 @@
     _saveLocalAttempts() {
       localStorage.setItem(LS_ATTEMPTS, JSON.stringify(this.attempts));
     },
+    _saveLocalUsage() {
+      localStorage.setItem(LS_USAGE, JSON.stringify(this.usageMap));
+    },
     _saveLocalCustomQ() {
       localStorage.setItem(LS_CUSTOM_Q, JSON.stringify(this.customQuestions));
+    },
+
+    _todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    },
+
+    _defaultUsage() {
+      return {
+        v: 1,
+        login_count: 0,
+        last_login_at: "",
+        last_active_at: "",
+        total_active_sec: 0,
+        random_count: 0,
+        notes_views: 0,
+        last_section: "A1",
+        last_tab: "matrix",
+        daily: {}
+      };
+    },
+
+    _parseUsageRow(row) {
+      const base = this._defaultUsage();
+      if (!row) return base;
+      try {
+        const parsed = typeof row.student_note === "string" && row.student_note.trim().startsWith("{")
+          ? JSON.parse(row.student_note)
+          : {};
+        return {
+          ...base,
+          ...parsed,
+          daily: (parsed.daily && typeof parsed.daily === "object") ? parsed.daily : {},
+          last_active_at: parsed.last_active_at || row.updated_at || ""
+        };
+      } catch {
+        return { ...base, last_active_at: row.updated_at || "" };
+      }
+    },
+
+    _makeUsageDbRow(username, uObj) {
+      const uname = String(username || "").toLowerCase();
+      return {
+        id: `${uname}::${USAGE_QID}`,
+        username: uname,
+        question_id: USAGE_QID,
+        topic_id: USAGE_QID,
+        year: 0,
+        earned_marks: 0,
+        full_marks: 0,
+        checked_rubric: [],
+        student_note: JSON.stringify(uObj),
+        updated_at: uObj.last_active_at || new Date().toISOString()
+      };
+    },
+
+    getUsage(username) {
+      const uname = String(username || "").toLowerCase();
+      const raw = this.usageMap[uname];
+      const base = raw ? { ...this._defaultUsage(), ...raw, daily: { ...(raw.daily || {}) } } : this._defaultUsage();
+      const atts = this.getUserAttempts(uname);
+      if (atts.length > 0) {
+        let latestAtt = "";
+        atts.forEach((a) => {
+          if (a.updated_at && (!latestAtt || a.updated_at > latestAtt)) latestAtt = a.updated_at;
+          if (a.updated_at) {
+            const dk = String(a.updated_at).slice(0, 10);
+            if (!base.daily[dk]) base.daily[dk] = { sec: 0, actions: 1 };
+          }
+        });
+        if (latestAtt && (!base.last_active_at || latestAtt > base.last_active_at)) {
+          base.last_active_at = latestAtt;
+        }
+      }
+      return base;
+    },
+
+    async trackStudentUsage(user, delta = {}, syncCloud = true) {
+      if (!user || user.role !== "student") return null;
+      const uname = String(user.username || "").toLowerCase();
+      if (!uname || uname === "guest") return null;
+
+      const cur = this.usageMap[uname]
+        ? { ...this._defaultUsage(), ...this.usageMap[uname], daily: { ...(this.usageMap[uname].daily || {}) } }
+        : this._defaultUsage();
+      const nowIso = new Date().toISOString();
+      const today = this._todayKey();
+      if (!cur.daily[today]) cur.daily[today] = { sec: 0, actions: 0 };
+
+      if (delta.login) {
+        cur.login_count = (Number(cur.login_count) || 0) + 1;
+        cur.last_login_at = nowIso;
+        cur.daily[today].actions = (Number(cur.daily[today].actions) || 0) + 1;
+      }
+      if (delta.addSec > 0) {
+        const s = Math.round(delta.addSec);
+        cur.total_active_sec = (Number(cur.total_active_sec) || 0) + s;
+        cur.daily[today].sec = (Number(cur.daily[today].sec) || 0) + s;
+      }
+      if (delta.randomPaper) {
+        cur.random_count = (Number(cur.random_count) || 0) + 1;
+        cur.daily[today].actions = (Number(cur.daily[today].actions) || 0) + 1;
+      }
+      if (delta.noteView) {
+        cur.notes_views = (Number(cur.notes_views) || 0) + 1;
+        cur.daily[today].actions = (Number(cur.daily[today].actions) || 0) + 1;
+      }
+      if (delta.action) {
+        cur.daily[today].actions = (Number(cur.daily[today].actions) || 0) + 1;
+      }
+      if (delta.section) cur.last_section = delta.section;
+      if (delta.tab) cur.last_tab = delta.tab;
+      cur.last_active_at = nowIso;
+
+      // Keep only the most recent 30 days in daily bucket to keep payload compact
+      const keys = Object.keys(cur.daily).sort();
+      if (keys.length > 30) {
+        keys.slice(0, keys.length - 30).forEach((k) => { delete cur.daily[k]; });
+      }
+
+      this.usageMap[uname] = cur;
+      this._saveLocalUsage();
+
+      if (syncCloud && this.sbClient) {
+        try {
+          await this.sbClient.from("yckmc_attempts").upsert([this._makeUsageDbRow(uname, cur)], { onConflict: "id" });
+        } catch (err) {
+          console.warn("Usage telemetry sync warning:", err);
+        }
+      }
+      return cur;
     },
 
     setLang(lang) {
@@ -306,9 +455,19 @@
       }
       if (!aRes.error && aRes.data) {
         const map = {};
-        aRes.data.forEach((row) => { map[row.id] = row; });
+        const umap = {};
+        aRes.data.forEach((row) => {
+          if (row.question_id === USAGE_QID || String(row.id || "").endsWith("::" + USAGE_QID)) {
+            const uname = String(row.username || "").toLowerCase();
+            if (uname) umap[uname] = this._parseUsageRow(row);
+          } else {
+            map[row.id] = row;
+          }
+        });
         this.attempts = map;
+        this.usageMap = umap;
         this._saveLocalAttempts();
+        this._saveLocalUsage();
       }
       if (!qRes.error && qRes.data) {
         const qmap = {};
@@ -325,8 +484,10 @@
         if (error) throw error;
       }
       const attemptRows = Object.values(this.attempts);
-      if (attemptRows.length) {
-        const { error } = await this.sbClient.from("yckmc_attempts").upsert(attemptRows, { onConflict: "id" });
+      const usageRows = Object.entries(this.usageMap).map(([uname, uObj]) => this._makeUsageDbRow(uname, uObj));
+      const allRows = attemptRows.concat(usageRows);
+      if (allRows.length) {
+        const { error } = await this.sbClient.from("yckmc_attempts").upsert(allRows, { onConflict: "id" });
         if (error) throw error;
       }
       const cqRows = Object.values(this.customQuestions).map((q) => ({
@@ -626,10 +787,11 @@
     exportFullBackup() {
       return JSON.stringify({
         app: "YCKMC-DSE-A1",
-        version: 2,
+        version: 3,
         exported_at: new Date().toISOString(),
         users: this.users,
         attempts: this.attempts,
+        usageMap: this.usageMap,
         customQuestions: this.customQuestions
       }, null, 2);
     },
@@ -639,9 +801,11 @@
       if (data.app !== "YCKMC-DSE-A1") throw new Error("Invalid backup format");
       if (Array.isArray(data.users)) this.users = data.users;
       if (data.attempts && typeof data.attempts === "object") this.attempts = data.attempts;
+      if (data.usageMap && typeof data.usageMap === "object") this.usageMap = data.usageMap;
       if (data.customQuestions && typeof data.customQuestions === "object") this.customQuestions = data.customQuestions;
       this._saveLocalUsers();
       this._saveLocalAttempts();
+      this._saveLocalUsage();
       this._saveLocalCustomQ();
       if (this.sbClient) await this.pushLocalToCloud();
     },

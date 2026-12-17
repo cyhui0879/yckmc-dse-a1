@@ -836,6 +836,63 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   white-space: pre;
 }
 
+/* ---------- STUDENT USAGE MONITOR ---------- */
+.usage-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  align-items: end;
+  padding: 14px 16px 10px;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+}
+.usage-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.usage-bar-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy-900);
+  font-family: "JetBrains Mono", monospace;
+}
+.usage-bar-track {
+  width: 100%;
+  max-width: 44px;
+  height: 78px;
+  background: var(--slate-200);
+  border-radius: 6px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.usage-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--blue-500), var(--navy-800));
+  border-radius: 6px 6px 0 0;
+  transition: height 0.25s ease;
+}
+.usage-bar-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--slate-500);
+  font-family: "JetBrains Mono", monospace;
+}
+.alert-warn-box {
+  background: var(--amber-50);
+  border: 1px solid var(--amber-200, #fde68a);
+  border-left: 4px solid var(--amber-500, #f59e0b);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #78350f;
+}
+
 @media (max-width: 960px) {
   .practice-layout { grid-template-columns: 1fr; }
   .q-sidebar { position: static; max-height: 240px; }
