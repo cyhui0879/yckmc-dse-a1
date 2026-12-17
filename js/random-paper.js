@@ -62,6 +62,17 @@
     return sign + (abs === 1 ? "" : abs) + varStr;
   }
 
+  function linearFracLatex(coeffVar, varName, constTerm, den) {
+    if (den < 0) { coeffVar = -coeffVar; constTerm = -constTerm; den = -den; }
+    const g = gcd(gcd(coeffVar, constTerm), den);
+    const a = coeffVar / g;
+    const b = constTerm / g;
+    const d = den / g;
+    const numStr = `${signedTerm(a, varName, true)}${signedTerm(b, "", false)}`.trim();
+    const expr = d === 1 ? numStr : `\\dfrac{${numStr}}{${d}}`;
+    return { g, a, b, d, expr };
+  }
+
   function randomPaperCode() {
     return "YCK-" + Math.floor(10000 + Math.random() * 90000);
   }
@@ -146,21 +157,33 @@
   // =========================================================================
   function genSubjectV0(rng, qnum) {
     const [s, o] = rng.pick([["a", "b"], ["x", "y"], ["h", "k"]]);
-    const A = rng.int(2, 5), B = rng.int(2, 6), C = rng.int(A + 1, A + 4), D = rng.int(1, 5);
+    let A, B, C, D;
+    do {
+      A = rng.int(2, 5);
+      B = rng.int(2, 6);
+      C = rng.int(A + 1, A + 4);
+      D = rng.int(1, 5);
+    } while (gcd(gcd(A, B), C) !== 1);
     const diff = C - A;
     const formula = `\\dfrac{${A}${s} + ${B}${o}}{${C}} = ${s} - ${D}`;
-    const ans = diff === 1 ? `${s} = ${B}${o} + ${C * D}` : `${s} = \\dfrac{${B}${o} + ${C * D}}{${diff}}`;
+    const simp = linearFracLatex(B, o, C * D, diff);
+    const ans = `${s} = ${simp.expr}`;
+    const rawFrac = `\\dfrac{${B}${o} + ${C * D}}{${diff}}`;
+    const finalStep = diff === 1
+      ? `${s} &= ${simp.expr}`
+      : (simp.g > 1 ? `${s} &= ${rawFrac} \\\\ ${s} &= ${simp.expr}` : `${s} &= ${simp.expr}`);
+    const sol = `$$\\begin{aligned}${A}${s} + ${B}${o} &= ${C}(${s} - ${D}) \\\\ ${A}${s} + ${B}${o} &= ${C}${s} - ${C * D} \\\\ ${B}${o} + ${C * D} &= ${diff === 1 ? "" : diff}${s} \\\\ ${finalStep}\\end{aligned}$$`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "subject", marks: 3, status: "generated",
       question_zh: `令 $${s}$ 成為公式 $${formula}$ 的主項。`,
       question_en: `Make $${s}$ the subject of the formula $${formula}$.`,
       svg: "",
-      solution_zh: `$$\\begin{aligned}${A}${s} + ${B}${o} &= ${C}(${s} - ${D}) \\\\ ${B}${o} + ${C * D} &= ${diff === 1 ? "" : diff}${s} \\\\ ${ans}\\end{aligned}$$`,
-      solution_en: `$$\\begin{aligned}${A}${s} + ${B}${o} &= ${C}(${s} - ${D}) \\\\ ${B}${o} + ${C * D} &= ${diff === 1 ? "" : diff}${s} \\\\ ${ans}\\end{aligned}$$`,
+      solution_zh: sol,
+      solution_en: sol,
       rubric: [
-        { code: "1M", pts: 1, zh: `去分母展開得 $${A}${s} + ${B}${o} = ${C}${s} - ${C * D}$`, en: `Clear fraction & expand` },
+        { code: "1M", pts: 1, zh: `去分母展開得 $${A}${s} + ${B}${o} = ${C}${s} - ${C * D}$`, en: `Clear fraction & expand to $${A}${s} + ${B}${o} = ${C}${s} - ${C * D}$` },
         { code: "1M", pts: 1, zh: `將含有 $${s}$ 的項移至等號同一邊`, en: `Group $${s}$ terms on one side` },
-        { code: "1A", pts: 1, zh: `正確答案 $${ans}$`, en: `Correct answer $${ans}$` }
+        { code: "1A", pts: 1, zh: `正確最簡答案 $${ans}$`, en: `Correct simplified answer $${ans}$` }
       ]
     };
   }
@@ -168,21 +191,32 @@
   function genSubjectV1(rng, qnum) {
     // Subject appears in denominator of a rational equation: (A*s + B) / (s - o) = C
     const [s, o] = rng.pick([["x", "y"], ["p", "q"], ["m", "n"]]);
-    const A = rng.int(2, 4), B = rng.int(3, 7), C = rng.int(A + 1, A + 4);
+    let A, B, C;
+    do {
+      A = rng.int(2, 4);
+      B = rng.int(3, 7);
+      C = rng.int(A + 1, A + 4);
+    } while (gcd(gcd(A, B), C) !== 1);
     const diff = C - A;
     const formula = `\\dfrac{${A}${s} + ${B}}{${s} - ${o}} = ${C}`;
-    const ans = diff === 1 ? `${s} = ${C}${o} + ${B}` : `${s} = \\dfrac{${C}${o} + ${B}}{${diff}}`;
+    const simp = linearFracLatex(C, o, B, diff);
+    const ans = `${s} = ${simp.expr}`;
+    const rawFrac = `\\dfrac{${C}${o} + ${B}}{${diff}}`;
+    const finalStep = diff === 1
+      ? `${s} &= ${simp.expr}`
+      : (simp.g > 1 ? `${s} &= ${rawFrac} \\\\ ${s} &= ${simp.expr}` : `${s} &= ${simp.expr}`);
+    const sol = `$$\\begin{aligned}${A}${s} + ${B} &= ${C}(${s} - ${o}) \\\\ ${A}${s} + ${B} &= ${C}${s} - ${C}${o} \\\\ ${C}${o} + ${B} &= ${diff === 1 ? "" : diff}${s} \\\\ ${finalStep}\\end{aligned}$$`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "subject", marks: 3, status: "generated",
       question_zh: `令 $${s}$ 成為公式 $${formula}$ 的主項。`,
       question_en: `Make $${s}$ the subject of the formula $${formula}$.`,
       svg: "",
-      solution_zh: `$$\\begin{aligned}${A}${s} + ${B} &= ${C}(${s} - ${o}) \\\\ ${A}${s} + ${B} &= ${C}${s} - ${C}${o} \\\\ ${C}${o} + ${B} &= ${diff === 1 ? "" : diff}${s} \\\\ ${ans}\\end{aligned}$$`,
-      solution_en: `$$\\begin{aligned}${A}${s} + ${B} &= ${C}(${s} - ${o}) \\\\ ${A}${s} + ${B} &= ${C}${s} - ${C}${o} \\\\ ${C}${o} + ${B} &= ${diff === 1 ? "" : diff}${s} \\\\ ${ans}\\end{aligned}$$`,
+      solution_zh: sol,
+      solution_en: sol,
       rubric: [
         { code: "1M", pts: 1, zh: `去分母並展開：$${A}${s} + ${B} = ${C}${s} - ${C}${o}$`, en: `Multiply by $(${s}-${o})$ and expand` },
         { code: "1M", pts: 1, zh: `將 $${s}$ 移至同一邊得 $${diff === 1 ? "" : diff}${s} = ${C}${o} + ${B}$`, en: `Group $${s}$ terms on one side` },
-        { code: "1A", pts: 1, zh: `正確答案 $${ans}$`, en: `Correct answer $${ans}$` }
+        { code: "1A", pts: 1, zh: `正確最簡答案 $${ans}$`, en: `Correct simplified answer $${ans}$` }
       ]
     };
   }
@@ -190,20 +224,29 @@
   function genSubjectV2(rng, qnum) {
     // Reciprocal formula (classic 2016/2018/2021 DSE): A/s + B/o = C  -> s = A*o / (C*o - B)
     const [s, o] = rng.pick([["a", "b"], ["u", "v"], ["x", "y"]]);
-    const A = rng.int(2, 5), B = rng.int(1, 5), C = rng.int(2, 6);
+    let A, B, C;
+    do {
+      A = rng.int(2, 5);
+      B = rng.int(1, 5);
+      C = rng.int(2, 6);
+    } while (gcd(gcd(A, B), C) !== 1);
+    const g = gcd(A, gcd(C, B));
+    const aS = A / g, cS = C / g, bS = B / g;
     const formula = `\\dfrac{${A}}{${s}} + \\dfrac{${B}}{${o}} = ${C}`;
-    const ans = `${s} = \\dfrac{${A}${o}}{${C}${o} - ${B}}`;
+    const ansExpr = `\\dfrac{${aS === 1 ? "" : aS}${o}}{${cS === 1 ? "" : cS}${o} - ${bS}}`;
+    const ans = `${s} = ${ansExpr}`;
+    const sol = `$$\\begin{aligned}\\dfrac{${A}}{${s}} &= ${C} - \\dfrac{${B}}{${o}} \\\\ \\dfrac{${A}}{${s}} &= \\dfrac{${C}${o} - ${B}}{${o}} \\\\ ${s} &= ${ansExpr}\\end{aligned}$$`;
     return {
       id: `RND-Q${qnum}`, year: "模擬", qnum, topicId: "subject", marks: 3, status: "generated",
       question_zh: `令 $${s}$ 成為公式 $${formula}$ 的主項。`,
       question_en: `Make $${s}$ the subject of the formula $${formula}$.`,
       svg: "",
-      solution_zh: `$$\\begin{aligned}\\dfrac{${A}}{${s}} &= ${C} - \\dfrac{${B}}{${o}} \\\\ \\dfrac{${A}}{${s}} &= \\dfrac{${C}${o} - ${B}}{${o}} \\\\ ${ans}\\end{aligned}$$`,
-      solution_en: `$$\\begin{aligned}\\dfrac{${A}}{${s}} &= ${C} - \\dfrac{${B}}{${o}} \\\\ \\dfrac{${A}}{${s}} &= \\dfrac{${C}${o} - ${B}}{${o}} \\\\ ${ans}\\end{aligned}$$`,
+      solution_zh: sol,
+      solution_en: sol,
       rubric: [
         { code: "1M", pts: 1, zh: `移項或全式乘 $${s}${o}$ 去分母得 $${A}${o} + ${B}${s} = ${C}${s}${o}$`, en: `Isolate $\\frac{${A}}{${s}}$ or multiply by $${s}${o}$` },
         { code: "1M", pts: 1, zh: `通分或抽公因式得 $${s}(${C}${o} - ${B}) = ${A}${o}$`, en: `Combine fraction or factorize $${s}(${C}${o} - ${B}) = ${A}${o}$` },
-        { code: "1A", pts: 1, zh: `正確答案 $${ans}$`, en: `Correct answer $${ans}$` }
+        { code: "1A", pts: 1, zh: `正確最簡答案 $${ans}$`, en: `Correct simplified answer $${ans}$` }
       ]
     };
   }
