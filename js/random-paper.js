@@ -244,7 +244,7 @@
       solution_zh: sol,
       solution_en: sol,
       rubric: [
-        { code: "1M", pts: 1, zh: `移項或全式乘 $${s}${o}$ 去分母得 $${A}${o} + ${B}${s} = ${C}${s}${o}$`, en: `Isolate $\\frac{${A}}{${s}}$ or multiply by $${s}${o}$` },
+        { code: "1M", pts: 1, zh: `移項或全式乘 $${s}${o}$ 去分母得 $${A}${o} + ${B === 1 ? "" : B}${s} = ${C}${s}${o}$`, en: `Isolate $\\frac{${A}}{${s}}$ or multiply by $${s}${o}$` },
         { code: "1M", pts: 1, zh: `通分或抽公因式得 $${s}(${C}${o} - ${B}) = ${A}${o}$`, en: `Combine fraction or factorize $${s}(${C}${o} - ${B}) = ${A}${o}$` },
         { code: "1A", pts: 1, zh: `正確最簡答案 $${ans}$`, en: `Correct simplified answer $${ans}$` }
       ]
