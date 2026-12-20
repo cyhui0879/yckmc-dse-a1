@@ -22,7 +22,6 @@ window.YCKMC_I18N = {
     // Nav tabs
     nav_matrix: "歷屆矩陣總覽",
     nav_notes: "課題溫習重點",
-    nav_formulae: "📐 公式表",
     nav_practice: "試題操練室",
     nav_random: "🎲 隨機甲一組卷",
     nav_random_a2: "🎲 隨機甲二組卷",
@@ -196,7 +195,6 @@ window.YCKMC_I18N = {
     role_guest: "Guest",
     nav_matrix: "2012–2026 Matrix",
     nav_notes: "Revision Notes",
-    nav_formulae: "📐 Formulae List",
     nav_practice: "Practice Studio",
     nav_random: "🎲 Random A(1) Paper",
     nav_random_a2: "🎲 Random A(2) Paper",
