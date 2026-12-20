@@ -45,6 +45,12 @@
     monClass: "all",
     monSearch: "",
     monSort: "last_active", // "last_active" | "seat" | "time" | "attempts"
+    // S6 Bilingual Formulae List state
+    fmlLang: null, // null = follow Store.lang, or "zh" | "en"
+    fmlPage: 1,
+    fmlZoom: "fit", // "fit" | 0.85 | 1 | 1.25 | 1.5
+    fmlStrand: "all",
+    fmlSearch: "",
     // Toast & Login Error
     loginError: "",
     toastMsg: "",
@@ -267,6 +273,7 @@
         { id: "qbank", label: t("nav_qbank") },
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
+        { id: "formulae", label: t("nav_formulae") },
         { id: "practice", label: t("nav_practice") },
         { id: "random", label: rndLabel },
         { id: "cloud", label: t("nav_cloud") }
@@ -279,6 +286,7 @@
         { id: "students", label: t("nav_students") },
         { id: "matrix", label: t("nav_matrix") },
         { id: "notes", label: t("nav_notes") },
+        { id: "formulae", label: t("nav_formulae") },
         { id: "practice", label: t("nav_practice") },
         { id: "random", label: rndLabel },
         { id: "qbank", label: t("nav_qbank") }
@@ -287,6 +295,7 @@
     return [
       { id: "matrix", label: t("nav_matrix") },
       { id: "notes", label: t("nav_notes") },
+      { id: "formulae", label: t("nav_formulae") },
       { id: "practice", label: t("nav_practice") },
       { id: "random", label: rndLabel },
       { id: "analytics", label: t("nav_analytics") }
@@ -1922,8 +1931,8 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
   function formatTabLabel(sec, tab, isZh) {
     if (!tab) return "—";
     const sTxt = sec === "A2" ? (isZh ? "甲二" : "A2") : (isZh ? "甲一" : "A1");
-    const mapZh = { matrix: "矩陣總覽", notes: "溫習重點", practice: "試題操練", random: "隨機組卷", analytics: "錯題分析" };
-    const mapEn = { matrix: "Matrix", notes: "Notes", practice: "Practice", random: "Random", analytics: "Analytics" };
+    const mapZh = { matrix: "矩陣總覽", notes: "溫習重點", formulae: "公式表", practice: "試題操練", random: "隨機組卷", analytics: "錯題分析" };
+    const mapEn = { matrix: "Matrix", notes: "Notes", formulae: "Formulae", practice: "Practice", random: "Random", analytics: "Analytics" };
     const tTxt = (isZh ? mapZh[tab] : mapEn[tab]) || tab;
     return `${sTxt} · ${tTxt}`;
   }
@@ -2192,6 +2201,149 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     `;
   }
 
+  // ==================== S6 BILINGUAL FORMULAE LIST ====================
+  function getEffectiveFormulaeLang() {
+    return state.fmlLang || (Store.lang === "en" ? "en" : "zh");
+  }
+
+  function renderFormulaeTocItems() {
+    const FML = window.YCKMC_Formulae;
+    if (!FML) return "";
+    const isZh = Store.lang === "zh";
+    const pdfLang = getEffectiveFormulaeLang();
+    const q = (state.fmlSearch || "").trim().toLowerCase();
+    const items = FML.PAGES.filter((p) => {
+      if (state.fmlStrand !== "all" && p.strand !== state.fmlStrand) return false;
+      if (q) {
+        const hay = `p${p.page} ${p.page} ${p.zh} ${p.en} ${p.kw}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!items.length) {
+      return `<div style="padding:18px 14px;font-size:13px;color:var(--slate-500);text-align:center;">${isZh ? "找不到符合的公式課題，請嘗試其他關鍵字。" : "No matching formula topics found."}</div>`;
+    }
+    return items.map((p) => {
+      const active = p.page === state.fmlPage;
+      const primary = pdfLang === "en" ? p.en : p.zh;
+      const secondary = pdfLang === "en" ? p.zh : p.en;
+      return `
+        <button class="fml-toc-item ${active ? "active" : ""}" data-fml-page="${p.page}">
+          <span class="fml-pg-badge">P.${p.page}</span>
+          <div>
+            <div class="fml-toc-title">${esc(primary)}</div>
+            <div style="font-size:11.5px;color:var(--slate-500);margin-top:2px;">${esc(secondary)}</div>
+          </div>
+        </button>
+      `;
+    }).join("");
+  }
+
+  function renderFormulaeView() {
+    const FML = window.YCKMC_Formulae;
+    if (!FML) return `<div class="card"><p>Formulae module not loaded.</p></div>`;
+    const isZh = Store.lang === "zh";
+    const pdfLang = getEffectiveFormulaeLang();
+    const totalPages = FML.PAGES.length;
+    const curPageObj = FML.PAGES.find((p) => p.page === state.fmlPage) || FML.PAGES[0];
+    const pdfUrl = FML.getPdfUrl(pdfLang);
+    const dlName = pdfLang === "en" ? "YCKMC_S6_Formulae_List_EN.pdf" : "YCKMC_S6_公式表_中文版.pdf";
+
+    return `
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">📐 ${isZh ? "中六數學公式表（中／英文對照 · 共 31 頁）" : "S6 Mathematics Formulae List (Bilingual · 31 Pages)"}</h2>
+            <p class="card-desc">${isZh
+              ? "涵蓋 DSE 必修部分全部核心公式、幾何定理及圖像性質。可按左方課題目錄或搜尋關鍵字即時跳頁，並隨時於同一頁切換中文版／英文版 PDF。"
+              : "Complete HKDSE Compulsory Part formulae, geometric theorems, and graphs. Jump by topic or search keywords, and switch between Chinese and English PDFs on the exact same page."}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <a class="btn btn-sm btn-outline" href="${pdfUrl}#page=${state.fmlPage}" target="_blank" rel="noopener">🔗 ${isZh ? "新分頁開啟" : "Open PDF"}</a>
+            <a class="btn btn-sm btn-emerald" href="${pdfUrl}" download="${dlName}">📥 ${isZh ? "下載完整 PDF" : "Download PDF"}</a>
+          </div>
+        </div>
+        <div class="filter-pills" style="margin-bottom:0;">
+          ${FML.STRANDS.map((st) => `
+            <button class="pill-btn ${state.fmlStrand === st.id ? "active" : ""}" data-fml-strand="${st.id}">
+              ${esc(isZh ? st.zh : st.en)}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="fml-layout">
+        <aside class="fml-sidebar">
+          <div class="fml-sidebar-head">
+            <input id="fml-search" class="form-control" style="padding:7px 10px;font-size:13px;" value="${esc(state.fmlSearch)}" placeholder="${isZh ? "🔍 搜尋公式 / 課題（如：圓、正弦、標準差…）" : "🔍 Search topic (e.g. circle, sine, locus...)"}" />
+            <div style="font-size:11.5px;color:var(--slate-500);display:flex;justify-content:space-between;">
+              <span>${isZh ? "點擊目錄即時跳頁" : "Click any chapter to jump"}</span>
+              <span class="mono">P.1–P.${totalPages}</span>
+            </div>
+          </div>
+          <div id="fml-toc-list" class="fml-toc-list">
+            ${renderFormulaeTocItems()}
+          </div>
+        </aside>
+
+        <section class="fml-viewer-card">
+          <div class="fml-toolbar">
+            <div class="fml-lang-switch" role="group" aria-label="PDF Language">
+              <button class="fml-lang-btn ${pdfLang === "zh" ? "active" : ""}" data-fml-lang="zh">中文版 PDF</button>
+              <button class="fml-lang-btn ${pdfLang === "en" ? "active" : ""}" data-fml-lang="en">English PDF</button>
+            </div>
+
+            <div class="fml-pager">
+              <button class="btn btn-xs btn-outline" data-action="fml-prev" ${state.fmlPage <= 1 ? "disabled" : ""}>◀ ${isZh ? "上一頁" : "Prev"}</button>
+              <span class="mono" style="font-size:13px;font-weight:700;padding:0 4px;">
+                ${isZh ? `第 ${state.fmlPage} / ${totalPages} 頁` : `Page ${state.fmlPage} / ${totalPages}`}
+              </span>
+              <button class="btn btn-xs btn-outline" data-action="fml-next" ${state.fmlPage >= totalPages ? "disabled" : ""}>${isZh ? "下一頁" : "Next"} ▶</button>
+            </div>
+
+            <div class="fml-pager">
+              <button class="btn btn-xs btn-outline" data-action="fml-zoom-out" title="Zoom Out">－</button>
+              <button class="btn btn-xs ${state.fmlZoom === "fit" ? "btn-blue" : "btn-outline"}" data-action="fml-zoom-fit">${isZh ? "適合寬度" : "Fit"}</button>
+              <button class="btn btn-xs btn-outline" data-action="fml-zoom-in" title="Zoom In">＋</button>
+            </div>
+          </div>
+
+          <div style="padding:8px 16px;background:#fff;border-bottom:1px solid var(--slate-100);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;color:var(--navy-900);">
+              <span class="q-badge badge-blue" style="margin-right:6px;">P.${curPageObj.page}</span>
+              ${esc(pdfLang === "en" ? curPageObj.en : curPageObj.zh)}
+            </strong>
+            <span style="font-size:12px;color:var(--slate-500);">${esc(pdfLang === "en" ? curPageObj.zh : curPageObj.en)}</span>
+          </div>
+
+          <div id="fml-stage" class="fml-stage">
+            <div id="fml-loading" class="fml-loading">⏳ ${isZh ? "正在載入公式表…" : "Loading Formulae List..."}</div>
+            <canvas id="fml-canvas" class="fml-canvas"></canvas>
+            <div id="fml-fallback" style="display:none;width:100%;"></div>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  function mountFormulaePage() {
+    if (state.tab !== "formulae" || !window.YCKMC_Formulae) return;
+    const canvasEl = document.getElementById("fml-canvas");
+    const statusEl = document.getElementById("fml-loading");
+    const stageEl = document.getElementById("fml-stage");
+    const fallbackEl = document.getElementById("fml-fallback");
+    if (!canvasEl) return;
+    window.YCKMC_Formulae.renderPage({
+      lang: getEffectiveFormulaeLang(),
+      pageNum: state.fmlPage,
+      zoom: state.fmlZoom,
+      canvasEl,
+      statusEl,
+      stageEl,
+      fallbackEl
+    });
+  }
+
   function renderMain() {
     if (isGuestUser(state.user) && !["matrix", "practice", "random"].includes(state.tab)) {
       state.tab = "matrix";
@@ -2199,6 +2351,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     switch (state.tab) {
       case "matrix": return renderMatrixView();
       case "notes": return renderNotesView();
+      case "formulae": return renderFormulaeView();
       case "practice": return renderPracticeView();
       case "random": return renderRandomPaperView();
       case "analytics": return renderAnalyticsView();
@@ -2223,6 +2376,9 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
     bindEvents();
     renderMath(app);
     renderToast();
+    if (state.user && state.tab === "formulae") {
+      mountFormulaePage();
+    }
   }
 
   // ==================== HELPERS: DOWNLOAD & CSV ====================
@@ -2350,6 +2506,23 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         const act = el.dataset.action;
         if (act === "toggle-lang") {
           Store.setLang(Store.lang === "zh" ? "en" : "zh");
+          state.fmlLang = null;
+          render();
+        } else if (act === "fml-prev") {
+          if (state.fmlPage > 1) { state.fmlPage -= 1; render(); }
+        } else if (act === "fml-next") {
+          const maxP = window.YCKMC_Formulae ? window.YCKMC_Formulae.PAGES.length : 31;
+          if (state.fmlPage < maxP) { state.fmlPage += 1; render(); }
+        } else if (act === "fml-zoom-in") {
+          const cur = state.fmlZoom === "fit" ? 1 : Number(state.fmlZoom || 1);
+          state.fmlZoom = Math.min(1.8, Math.round((cur + 0.2) * 100) / 100);
+          render();
+        } else if (act === "fml-zoom-out") {
+          const cur = state.fmlZoom === "fit" ? 1 : Number(state.fmlZoom || 1);
+          state.fmlZoom = Math.max(0.75, Math.round((cur - 0.2) * 100) / 100);
+          render();
+        } else if (act === "fml-zoom-fit") {
+          state.fmlZoom = "fit";
           render();
         } else if (act === "logout") {
           await flushUsagePending();
@@ -2719,7 +2892,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         state.tab = btn.dataset.tab;
         if (state.user && state.user.role === "student" && !isGuestUser(state.user)) {
           const delta = { section: state.section, tab: state.tab };
-          if (state.tab === "notes") delta.noteView = true;
+          if (state.tab === "notes" || state.tab === "formulae") delta.noteView = true;
           Store.trackStudentUsage(state.user, delta, true);
         }
         render();
@@ -2744,6 +2917,42 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
         render();
       });
     });
+
+    // S6 Formulae List controls (language switch, strand filter, TOC click, live search)
+    document.querySelectorAll("[data-fml-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.fmlLang = btn.dataset.fmlLang;
+        render();
+      });
+    });
+    document.querySelectorAll("[data-fml-strand]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.fmlStrand = btn.dataset.fmlStrand;
+        render();
+      });
+    });
+    function bindFormulaeTocClicks() {
+      document.querySelectorAll("[data-fml-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.fmlPage = Number(btn.dataset.fmlPage) || 1;
+          render();
+          const viewer = document.querySelector(".fml-viewer-card");
+          if (viewer && window.innerWidth <= 960) viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
+    bindFormulaeTocClicks();
+    const fmlSearch = document.getElementById("fml-search");
+    if (fmlSearch) {
+      fmlSearch.addEventListener("input", () => {
+        state.fmlSearch = fmlSearch.value;
+        const tocBox = document.getElementById("fml-toc-list");
+        if (tocBox) {
+          tocBox.innerHTML = renderFormulaeTocItems();
+          bindFormulaeTocClicks();
+        }
+      });
+    }
 
     // Practice filters
     const pfTopic = document.getElementById("pf-topic");
@@ -2979,6 +3188,22 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
       </div>`;
     }
   }
+
+  window.addEventListener("keydown", (e) => {
+    if (!state.user || state.tab !== "formulae") return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key === "ArrowLeft" && state.fmlPage > 1) {
+      state.fmlPage -= 1;
+      render();
+    } else if (e.key === "ArrowRight") {
+      const maxP = window.YCKMC_Formulae ? window.YCKMC_Formulae.PAGES.length : 31;
+      if (state.fmlPage < maxP) {
+        state.fmlPage += 1;
+        render();
+      }
+    }
+  });
 
   window.addEventListener("DOMContentLoaded", boot);
 })();
