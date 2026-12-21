@@ -357,6 +357,11 @@ textarea.form-control { resize: vertical; min-height: 82px; }
   color: var(--white);
   box-shadow: 0 1px 4px rgba(180, 83, 9, 0.28);
 }
+.sec-pill.active-b {
+  background: #047857;
+  color: var(--white);
+  box-shadow: 0 1px 4px rgba(4, 120, 87, 0.28);
+}
 .nav-tab {
   padding: 13px 16px;
   border: none;

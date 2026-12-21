@@ -62,8 +62,8 @@
       this.lang = localStorage.getItem(LS_LANG) || "zh";
       // Load public keyring & encrypted vault in parallel
       const [krRes, vtRes] = await Promise.all([
-        fetch("data/keyring.json?v=20261217a", { cache: "no-store" }),
-        fetch("data/vault.enc.json?v=20261217a", { cache: "no-store" })
+        fetch("data/keyring.json?v=20261221b", { cache: "no-store" }),
+        fetch("data/vault.enc.json?v=20261221b", { cache: "no-store" })
       ]);
       if (!krRes.ok || !vtRes.ok) {
         throw new Error("Failed to load encrypted vault resources. Please serve over HTTPS or localhost.");
@@ -315,6 +315,8 @@
       window.YCKMC_QUESTIONS = (decrypted.questions || []).map((q) => ({ section: "A1", ...q }));
       window.YCKMC_A2_TOPICS = decrypted.a2_topics || [];
       window.YCKMC_A2_QUESTIONS = (decrypted.a2_questions || []).map((q) => ({ section: "A2", ...q }));
+      window.YCKMC_B_TOPICS = decrypted.b_topics || [];
+      window.YCKMC_B_QUESTIONS = (decrypted.b_questions || []).map((q) => ({ section: "B", ...q }));
       this.activeCMK = cmk64;
     },
 
@@ -325,6 +327,8 @@
       window.YCKMC_QUESTIONS = [];
       window.YCKMC_A2_TOPICS = [];
       window.YCKMC_A2_QUESTIONS = [];
+      window.YCKMC_B_TOPICS = [];
+      window.YCKMC_B_QUESTIONS = [];
     },
 
     // --- Cryptographic Login & Session Restore ---
@@ -703,13 +707,23 @@
     getAllQuestions(section) {
       const a1 = (window.YCKMC_QUESTIONS || []).slice();
       const a2 = (window.YCKMC_A2_QUESTIONS || []).slice();
+      const b = (window.YCKMC_B_QUESTIONS || []).slice();
       const map = new Map();
-      const inferSec = (q) => q.section || (String(q.topicId || "").startsWith("a2_") || Number(q.qnum) >= 10 ? "A2" : "A1");
+      const inferSec = (q) => {
+        if (q.section) return q.section;
+        const tid = String(q.topicId || "");
+        if (tid.startsWith("b_") || Number(q.qnum) >= 15) return "B";
+        if (tid.startsWith("a2_") || Number(q.qnum) >= 10) return "A2";
+        return "A1";
+      };
       if (!section || section === "ALL" || section === "A1") {
         a1.forEach((q) => map.set(q.id, { section: "A1", ...q }));
       }
       if (!section || section === "ALL" || section === "A2") {
         a2.forEach((q) => map.set(q.id, { section: "A2", ...q }));
+      }
+      if (!section || section === "ALL" || section === "B") {
+        b.forEach((q) => map.set(q.id, { section: "B", ...q }));
       }
       Object.values(this.customQuestions).forEach((cq) => {
         const s = inferSec(cq);
