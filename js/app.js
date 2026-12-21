@@ -151,8 +151,8 @@
     if (id === "b_geo_relation") {
       return {
         id: "b_geo_relation",
-        zh: "只寫出幾何關係（軌跡 / 變換 / 圓與四心）",
-        en: "Geometric Relationship Descriptions Only"
+        zh: "只寫出幾何關係（垂直平分線 / 平行 / 角平分線 / 共線 / 垂直）",
+        en: "Geometric Relationships Only (Perp. Bisector / Parallel / Angle Bisector / Collinear / Perp.)"
       };
     }
     return getAllTopicsCombined().find((tp) => tp.id === id) || { id, zh: id, en: id };
@@ -629,7 +629,7 @@
                   ${isB
                     ? (tp.id === "b_prob_comb" || tp.id === "b_trig_app"
                         ? `<button class="btn btn-xs btn-outline" data-jump-rnd-topic="${tp.id}">🎲 ${tp.id === "b_trig_app" ? (isZh ? "2D三角隨機出題" : "2D Trig Drill") : (isZh ? "隨機出題" : "Random Drill")}</button>`
-                        : (tp.id === "b_roots_func" || tp.id === "b_circle_coord"
+                        : (tp.id === "b_circle_coord"
                             ? `<button class="btn btn-xs btn-outline" data-jump-rnd-topic="b_geo_relation">🎲 ${isZh ? "幾何關係隨機出題" : "Geo. Relation Drill"}</button>`
                             : ""))
                     : `<button class="btn btn-xs btn-outline" data-jump-rnd-topic="${tp.id}">🎲 ${isZh ? "隨機出題" : "Random Drill"}</button>`}
@@ -1626,8 +1626,8 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
                 : (isZh ? "HKDSE 卷一甲部(1) 隨機試卷與指定課題出題器" : "HKDSE Paper 1 Section A(1) Random Paper & Topic Drill Generator"))}</h2>
             <p class="card-desc">${isB
               ? (isZh
-                ? "專注乙部三大高性價比搶分題型：① 排列與組合／概率、② 三角學 2D 應用（只用正弦公式及餘弦公式，全附 2D 圖）、③ 只寫出幾何關係題目（軌跡／圖像變換／四心與圓）。輸入相同試卷編號即可全班同步同卷！"
-                : "Focused on 3 high-yield Section B targets: (1) Probability & Combinatorics, (2) 2D Trigonometry using ONLY Sine & Cosine Formulae (with 2D diagrams), and (3) Geometric Relationship description questions only. Share Paper Code for instant class sync!")
+                ? "專注乙部三大高性價比搶分題型：① 排列與組合／概率、② 三角學 2D 應用（只用正弦公式及餘弦公式，全附 2D 圖）、③ 只寫出幾何關係題目（嚴格對齊歷屆 5 種必考形式：垂直平分線／平行／角平分線／共線／垂直）。輸入相同試卷編號即可全班同步同卷！"
+                : "Focused on 3 high-yield Section B targets: (1) Probability & Combinatorics, (2) 2D Trigonometry using ONLY Sine & Cosine Formulae (with 2D diagrams), and (3) Geometric Relationship questions strictly matching the 5 official DSE forms (perpendicular bisector / parallel / angle bisector / collinear / perpendicular). Share Paper Code for instant class sync!")
               : (isA2
                 ? (isZh
                   ? "可一鍵生成完整 5 題 35 分甲二模擬卷（Q10–Q14），或選擇「指定甲二課題」針對 8 個課題中任一課題生成全新隨機長題目（每課題涵蓋 3 種不同題型）。老師分享試卷編號即可全班同步同卷！"
@@ -1649,7 +1649,7 @@ create policy "yckmc_custom_questions_all" on public.yckmc_custom_questions for 
             <label>${isZh ? "出題模式" : "Generation Mode"}</label>
             <select id="rnd-mode-sel" class="form-control">
               <option value="algo" ${state.rndMode === "algo" ? "selected" : ""}>${isB
-                ? (isZh ? "✨ 全新隨機乙部精選卷（5題 · 20分：概率 + 2D三角 + 幾何關係）" : "✨ Fresh Focused Sec B Set (5 Qs · 20m: Prob + 2D Trig + Geo Rel.)")
+                ? (isZh ? "✨ 全新隨機乙部精選卷（6題 · 19分：2概率 + 2幾何關係 + 2題2D三角）" : "✨ Fresh Focused Sec B Set (6 Qs · 19m: 2 Prob + 2 Geo Rel. + 2 2D Trig)")
                 : (isA2
                   ? (isZh ? "✨ 全新隨機參數完整甲二卷（5題 · 35分）" : "✨ Fresh Complete A(2) Paper (5 Qs · 35m)")
                   : (isZh ? "✨ 全新隨機參數完整甲一卷（9題 · 35分）" : "✨ Fresh Complete A(1) Paper (9 Qs · 35m)"))}</option>

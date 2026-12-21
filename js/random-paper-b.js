@@ -3,8 +3,13 @@
  * Strictly focused on the 3 high-yield target pillars:
  *   1. Probability & Combinatorics (排列與組合 / 概率) — 4 Templates
  *   2. 2D Application of Trigonometry (ONLY Sine Formula & Cosine Formula, 2D SVG) — 4 Templates
- *   3. Geometric Relationship Descriptions ONLY (軌跡 / 圖像變換 / 圓與四心幾何關係) — 4 Templates
- * - Complete Focused Set: 5 questions (Q15–Q19, 20 marks) covering all 3 pillars with Paper Code sync.
+ *   3. Geometric Relationship Descriptions ONLY — 5 Official HKDSE Forms:
+ *      - Perpendicular Bisector (2023 Q10a, 2024 Q17ai, 2025 Q13a)
+ *      - Parallel Line (2012 Q14ai, 2020 Q14bi)
+ *      - Angle Bisector (2019 Q17bi)
+ *      - Collinear Points on Circle — Nearest / Farthest (2013 Q14bii1, 2017 Q13ci)
+ *      - Perpendicular Segments — Greatest Area of Triangle GHP (2022 Q12bi)
+ * - Complete Focused Set: 6 questions (Q15–Q20, 19 marks) covering all 3 pillars (2 of each) with Paper Code sync.
  * - Past-Paper Probability Mix: 5 official 2012–2025 Section B probability questions.
  * - Specific Topic Drill: all 3 pillars with round-robin diversity (1 / 3 / 5 / 8 questions).
  */
@@ -538,229 +543,201 @@
     };
   }
 
+  function fmtSignedTerm(coeff, varStr) {
+    if (coeff === 0) return "";
+    const abs = Math.abs(coeff);
+    const sign = coeff < 0 ? " - " : " + ";
+    if (!varStr) return sign + abs;
+    return sign + (abs === 1 ? "" : abs) + varStr;
+  }
+
+  function circleGeneralLatex(h, k, r) {
+    const D = -2 * h;
+    const E = -2 * k;
+    const F = h * h + k * k - r * r;
+    return `x^2 + y^2${fmtSignedTerm(D, "x")}${fmtSignedTerm(E, "y")}${fmtSignedTerm(F, "")} = 0`;
+  }
+
   // =========================================================================
   // PILLAR 3: GEOMETRIC RELATIONSHIP DESCRIPTIONS ONLY (只寫出幾何關係)
+  // Strictly matches the 9 official HKDSE reference questions (5 exact forms, 1 mark each):
+  //   V0: Perpendicular Bisector  (2023 Q10a, 2024 Q17ai, 2025 Q13a)
+  //   V1: Parallel Line           (2012 Q14ai, 2020 Q14bi)
+  //   V2: Angle Bisector          (2019 Q17bi)
+  //   V3: Collinear Points        (2013 Q14bii1, 2017 Q13ci)
+  //   V4: Perpendicular Segments  (2022 Q12bi)
   // =========================================================================
 
   function genGeoRelV0(rng, qnum) {
-    // Locus geometric relationship descriptions ONLY (2 paired sub-questions, 3 marks total)
-    const r = rng.int(4, 12);
-    const d = rng.int(3, 9);
-    const h = rng.int(-6, 8), k = rng.int(-5, 9);
-    const scenarios = [
-      {
-        q_zh: `點 $A$ 及點 $B$ 為直角坐標平面上的兩定點。動點 $P$ 移動時與 $A$ 及 $B$ 保持相等距離（即 $PA = PB$）。將 $P$ 的軌跡記為 $\\Gamma_1$。寫出 $\\Gamma_1$ 與線段 $AB$ 之間的幾何關係。`,
-        q_en: `$A$ and $B$ are two fixed points in the rectangular coordinate plane. A moving point $P$ maintains an equal distance from $A$ and $B$ ($PA = PB$). Denote the locus of $P$ by $\\Gamma_1$. Describe the geometric relationship between $\\Gamma_1$ and line segment $AB$.`,
-        ans_zh: `$\\Gamma_1$ 是線段 $AB$ 的**垂直平分線**（即垂直於 $AB$ 且通過 $AB$ 的中點）。`,
-        ans_en: `$\\Gamma_1$ is the **perpendicular bisector** of line segment $AB$.`,
-        r_zh: `正確寫出 $\\Gamma_1$ 為線段 $AB$ 的垂直平分線`,
-        r_en: `State that $\\Gamma_1$ is the perpendicular bisector of $AB$`
-      },
-      {
-        q_zh: `動點 $P$ 移動時與定點 $G(${h}, ${k})$ 保持固定距離 $${r}$。將 $P$ 的軌跡記為 $\\Gamma_1$。描述 $\\Gamma_1$ 的幾何形狀及特徵。`,
-        q_en: `A moving point $P$ maintains a fixed distance of $${r}$ from the fixed point $G(${h}, ${k})$. Denote the locus of $P$ by $\\Gamma_1$. Describe the geometric figure $\\Gamma_1$.`,
-        ans_zh: `$\\Gamma_1$ 是以 $G(${h}, ${k})$ 為**圓心**、半徑為 $${r}$ 的**圓**。`,
-        ans_en: `$\\Gamma_1$ is a **circle** with centre $G(${h}, ${k})$ and radius $${r}$.`,
-        r_zh: `正確寫出以 $G(${h}, ${k})$ 為圓心、半徑為 $${r}$ 的圓`,
-        r_en: `State circle with centre $G(${h}, ${k})$ and radius $${r}$`
-      },
-      {
-        q_zh: `兩直線 $L_1$ 及 $L_2$ 互相平行。動點 $P$ 移動時與 $L_1$ 及 $L_2$ 保持相等的垂直距離。將 $P$ 的軌跡記為 $\\Gamma_1$。描述 $\\Gamma_1$ 與 $L_1$ 及 $L_2$ 之間的幾何關係。`,
-        q_en: `Two straight lines $L_1$ and $L_2$ are parallel. A moving point $P$ maintains an equal perpendicular distance from $L_1$ and $L_2$. Denote the locus of $P$ by $\\Gamma_1$. Describe the geometric relationship between $\\Gamma_1$ and $L_1, L_2$.`,
-        ans_zh: `$\\Gamma_1$ 是一條**平行於 $L_1$ 及 $L_2$** 且位於 $L_1$ 與 $L_2$ 正中間（與兩線等距）的**直線**。`,
-        ans_en: `$\\Gamma_1$ is a **straight line parallel to** $L_1$ and $L_2$ and **equidistant from** (midway between) them.`,
-        r_zh: `正確寫出 $\\Gamma_1$ 平行於 $L_1$（及 $L_2$）且位於兩線正中間的直線`,
-        r_en: `State straight line parallel to and midway between $L_1$ and $L_2$`
-      },
-      {
-        q_zh: `在 $\\angle AOB$ 內部，動點 $P$ 移動時與線段 $OA$ 及 $OB$ 保持相等的垂直距離。將 $P$ 的軌跡記為 $\\Gamma_2$。寫出 $\\Gamma_2$ 與 $\\angle AOB$ 之間的幾何關係。`,
-        q_en: `Inside $\\angle AOB$, a moving point $P$ maintains an equal perpendicular distance from $OA$ and $OB$. Denote the locus of $P$ by $\\Gamma_2$. Describe the geometric relationship between $\\Gamma_2$ and $\\angle AOB$.`,
-        ans_zh: `$\\Gamma_2$ 是 $\\angle AOB$ 的**角平分線**（平分 $\\angle AOB$）。`,
-        ans_en: `$\\Gamma_2$ is the **angle bisector** of $\\angle AOB$.`,
-        r_zh: `正確寫出 $\\Gamma_2$ 為 $\\angle AOB$ 的角平分線`,
-        r_en: `State that $\\Gamma_2$ is the angle bisector of $\\angle AOB$`
-      },
-      {
-        q_zh: `動點 $P$（異於 $A$ 及 $B$）移動時使得 $PA \\perp PB$。將 $P$ 的軌跡記為 $\\Gamma_2$。描述 $\\Gamma_2$ 與線段 $AB$ 之間的幾何關係。`,
-        q_en: `A moving point $P$ (distinct from $A$ and $B$) moves such that $PA \\perp PB$. Denote the locus of $P$ by $\\Gamma_2$. Describe the geometric relationship between $\\Gamma_2$ and $AB$.`,
-        ans_zh: `$\\Gamma_2$ 是以線段 $AB$ 為**直徑的圓**（不包括 $A$ 及 $B$ 兩點）。`,
-        ans_en: `$\\Gamma_2$ is the **circle with $AB$ as a diameter** (excluding points $A$ and $B$).`,
-        r_zh: `正確寫出以 $AB$ 為直徑的圓（不含 $A, B$ 兩點）`,
-        r_en: `State circle with $AB$ as diameter (excluding $A, B$)`
-      },
-      {
-        q_zh: `動點 $P$ 移動時與定直線 $L$ 保持固定的垂直距離 $${d}$。將 $P$ 的軌跡記為 $\\Gamma_2$。描述 $\\Gamma_2$ 與 $L$ 之間的幾何關係。`,
-        q_en: `A moving point $P$ maintains a fixed perpendicular distance of $${d}$ from a straight line $L$. Denote the locus of $P$ by $\\Gamma_2$. Describe the geometric relationship between $\\Gamma_2$ and $L$.`,
-        ans_zh: `$\\Gamma_2$ 是**一對平行於 $L$ 的直線**，位於 $L$ 的兩側且與 $L$ 的垂直距離均為 $${d}$。`,
-        ans_en: `$\\Gamma_2$ is a **pair of straight lines parallel to $L$**, at a perpendicular distance of $${d}$ on either side of $L$.`,
-        r_zh: `正確寫出一對平行於 $L$ 且與 $L$ 距離為 $${d}$ 的直線`,
-        r_en: `State pair of parallel lines at distance $${d}$ from $L$`
-      }
-    ];
-    const picked = rng.shuffle(scenarios).slice(0, 2);
-    const s1 = picked[0], s2 = picked[1];
-    return {
-      id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 3, status: "generated",
-      question_zh: `（只需寫出幾何關係，無須求方程）\n(a) ${s1.q_zh}（1 分）\n(b) ${s2.q_zh}（2 分）`,
-      question_en: `(Describe the geometric relationships only; no equations are required.)\n(a) ${s1.q_en} (1 mark)\n(b) ${s2.q_en} (2 marks)`,
-      svg: "",
-      solution_zh: `(a) ${s1.ans_zh}\n\n(b) ${s2.ans_zh}`,
-      solution_en: `(a) ${s1.ans_en}\n\n(b) ${s2.ans_en}`,
-      rubric: [
-        { code: "1A", pts: 1, zh: `(a) ${s1.r_zh}`, en: `(a) ${s1.r_en}` },
-        { code: "1A", pts: 1, zh: `(b) 寫出正確幾何圖形類別（如直線／圓／角平分線）`, en: `(b) Identify the correct geometric shape/type` },
-        { code: "1A", pts: 1, zh: `(b) 完整寫明關鍵幾何關係：${s2.r_zh}`, en: `(b) State complete geometric parameters: ${s2.r_en}` }
-      ]
-    };
-  }
-
-  function genGeoRelV1(rng, qnum) {
-    // Function graph transformation geometric description ONLY (3 marks, like 2016 Q18 / 2019 Q19 / 2024 Q19)
-    const h = rng.int(2, 9);
-    const k = rng.int(2, 12);
-    const s = rng.pick([2, 3, 4, 5]);
-    const templates = [
-      {
-        expr: `f(x - ${h}) + ${k}`,
-        zh1: `向右平移 $${h}$ 單位`, en1: `translate right by $${h}$ units`,
-        zh2: `向上平移 $${k}$ 單位`, en2: `translate upwards by $${k}$ units`
-      },
-      {
-        expr: `f(x + ${h}) - ${k}`,
-        zh1: `向左平移 $${h}$ 單位`, en1: `translate left by $${h}$ units`,
-        zh2: `向下平移 $${k}$ 單位`, en2: `translate downwards by $${k}$ units`
-      },
-      {
-        expr: `-f(x) + ${k}`,
-        zh1: `沿 $x$ 軸反射`, en1: `reflect about the $x$-axis`,
-        zh2: `向上平移 $${k}$ 單位`, en2: `translate upwards by $${k}$ units`
-      },
-      {
-        expr: `f(-x) - ${k}`,
-        zh1: `沿 $y$ 軸反射`, en1: `reflect about the $y$-axis`,
-        zh2: `向下平移 $${k}$ 單位`, en2: `translate downwards by $${k}$ units`
-      },
-      {
-        expr: `${s}f(x) + ${k}`,
-        zh1: `沿 $y$ 軸方向放大至原來的 $${s}$ 倍`, en1: `enlarge along the $y$-axis to $${s}$ times the original`,
-        zh2: `向上平移 $${k}$ 單位`, en2: `translate upwards by $${k}$ units`
-      },
-      {
-        expr: `f\\!\\left(\\dfrac{x}{${s}}\\right) + ${k}`,
-        zh1: `沿 $x$ 軸方向放大至原來的 $${s}$ 倍`, en1: `enlarge along the $x$-axis to $${s}$ times the original`,
-        zh2: `向上平移 $${k}$ 單位`, en2: `translate upwards by $${k}$ units`
-      }
-    ];
-    const tp = rng.pick(templates);
-    return {
-      id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 3, status: "generated",
-      question_zh: `設 $y = f(x)$ 為一函數的圖像。已知透過一連串幾何變換，可把 $y = f(x)$ 的圖像變換為 $y = ${tp.expr}$ 的圖像。\n寫出把 $y = f(x)$ 的圖像變換成 $y = ${tp.expr}$ 的圖像所涉及的幾何變換（須註明變換順序、方向及數值）。（3 分）`,
-      question_en: `Let the graph of $y = g(x)$ be obtained from the graph of $y = f(x)$ by a sequence of geometric transformations, where $g(x) = ${tp.expr}$.\nDescribe the geometric transformation(s) from the graph of $y = f(x)$ to the graph of $y = g(x)$ (state the order, direction/axis, and magnitude clearly). (3 marks)`,
-      svg: "",
-      solution_zh: `把 $y = f(x)$ 的圖像變換為 $y = ${tp.expr}$ 的圖像，可依次進行以下兩項幾何變換：\n1. 先將圖像**${tp.zh1}**；\n2. 然後將所得圖像**${tp.zh2}**。`,
-      solution_en: `To obtain the graph of $y = ${tp.expr}$ from the graph of $y = f(x)$:\n1. First **${tp.en1}**;\n2. Then **${tp.en2}**.`,
-      rubric: [
-        { code: "1A", pts: 1, zh: `正確寫出第一項變換：${tp.zh1}`, en: `Correct first transformation: ${tp.en1}` },
-        { code: "1A", pts: 1, zh: `正確寫出第二項變換：${tp.zh2}`, en: `Correct second transformation: ${tp.en2}` },
-        { code: "1A", pts: 1, zh: `兩項變換的先後次序完全正確無誤`, en: `Correct order of the two transformations` }
-      ]
-    };
-  }
-
-  function genGeoRelV2(rng, qnum) {
-    // Four Centres of a Triangle — pure geometric position & collinearity relationship (3 marks)
-    const isRight = rng.pick([true, false]);
-    if (isRight) {
-      const a = rng.int(3, 8) * 2;
-      const b = rng.int(3, 8) * 2;
-      const svg = `<svg viewBox='0 0 320 200' class='q-svg'>` +
-        `<line x1='30' y1='165' x2='290' y2='165' stroke='#64748b' stroke-width='1.4'/>` +
-        `<line x1='55' y1='185' x2='55' y2='20' stroke='#64748b' stroke-width='1.4'/>` +
-        `<polygon points='55,165 245,165 55,45' fill='#f0fdf4' stroke='#0f172a' stroke-width='2'/>` +
-        `<polyline points='55,151 69,151 69,165' fill='none' stroke='#0f172a' stroke-width='1.4'/>` +
-        `<circle cx='150' cy='105' r='3.5' fill='#0369a1'/>` +
-        `<text x='42' y='180' font-size='13' font-style='italic' font-weight='700' fill='#0f172a'>O(0,0)</text>` +
-        `<text x='248' y='182' text-anchor='middle' font-size='13' font-style='italic' font-weight='700' fill='#0f172a'>A(${a},0)</text>` +
-        `<text x='64' y='38' font-size='13' font-style='italic' font-weight='700' fill='#0f172a'>B(0,${b})</text>` +
-        `<text x='160' y='98' font-size='12' fill='#0369a1'>M</text>` +
-        `</svg>`;
+    // Form 1: Perpendicular Bisector — refs: 2024 Q17(a)(i), 2023 Q10(a), 2025 Q13(a) (1 mark)
+    const style = rng.pick(["2024", "2023", "2025"]);
+    if (style === "2024") {
+      const pair = rng.pick([["Q", "R"], ["A", "B"], ["E", "F"]]);
+      const x1 = rng.int(4, 12), y1 = rng.int(-6, 6);
+      const x2 = rng.int(-8, 2), y2 = y1 + rng.pick([-8, -6, 6, 8]);
+      const seg = pair[0] + pair[1];
       return {
-        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 3, status: "generated",
-        question_zh: `圖中顯示直角坐標平面上的直角三角形 $\\triangle OAB$，其頂點為 $O(0, 0)$、$A(${a}, 0)$ 及 $B(0, ${b})$，其中 $\\angle AOB = 90^\\circ$，而 $M$ 為斜邊 $AB$ 的中點。\n(a) 寫出 $\\triangle OAB$ 的**外心（Circumcentre）**的幾何位置及其坐標。（2 分）\n(b) 寫出 $\\triangle OAB$ 的**垂心（Orthocentre）**的幾何位置。（1 分）`,
-        question_en: `The figure shows a right-angled triangle $\\triangle OAB$ with vertices $O(0, 0)$, $A(${a}, 0)$, and $B(0, ${b})$, where $\\angle AOB = 90^\\circ$ and $M$ is the mid-point of hypotenuse $AB$.\n(a) Write down the geometric position and coordinates of the **circumcentre** of $\\triangle OAB$. (2 marks)\n(b) Write down the geometric position of the **orthocentre** of $\\triangle OAB$. (1 mark)`,
-        svg,
-        solution_zh: `(a) 直角三角形的外心必位於**斜邊 $AB$ 的中點 $M$**，故其坐標為 $\\left(\\dfrac{${a}+0}{2},\\, \\dfrac{0+${b}}{2}\\right) = (${a / 2},\\, ${b / 2})$。\n\n(b) 直角三角形的垂心必位於**直角頂點 $O(0, 0)$**。`,
-        solution_en: `(a) The circumcentre of a right-angled triangle is the **mid-point $M$ of its hypotenuse $AB$**, with coordinates $(${a / 2},\\, ${b / 2})$.\n\n(b) The orthocentre of a right-angled triangle is the **right-angle vertex $O(0, 0)$**.`,
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `點 $${pair[0]}$ 及點 $${pair[1]}$ 的坐標分別為 $(${x1}, ${y1})$ 及 $(${x2}, ${y2})$。設 $P$ 為直角坐標平面上的一動點使得 $P${pair[0]} = P${pair[1]}$。將 $P$ 的軌跡記為 $\\Gamma$。\n描述 $\\Gamma$ 與 $${seg}$ 之間的幾何關係。（1 分）`,
+        question_en: `The coordinates of the points $${pair[0]}$ and $${pair[1]}$ are $(${x1}, ${y1})$ and $(${x2}, ${y2})$ respectively. Let $P$ be a moving point in the rectangular coordinate plane such that $P${pair[0]} = P${pair[1]}$. Denote the locus of $P$ by $\\Gamma$.\nDescribe the geometric relationship between $\\Gamma$ and $${seg}$. (1 mark)`,
+        svg: "",
+        solution_zh: `由於 $P$ 與定點 $${pair[0]}$ 及 $${pair[1]}$ 保持等距（$P${pair[0]} = P${pair[1]}$），因此 $\\Gamma$ 為線段 $${seg}$ 的**垂直平分線**。`,
+        solution_en: `Since $P$ is equidistant from the fixed points $${pair[0]}$ and $${pair[1]}$ ($P${pair[0]} = P${pair[1]}$), $\\Gamma$ is the **perpendicular bisector** of $${seg}$.`,
         rubric: [
-          { code: "1A", pts: 1, zh: `(a) 正確寫出外心位於斜邊 $AB$ 的中點 $M$`, en: `(a) State circumcentre is the mid-point of hypotenuse $AB$` },
-          { code: "1A", pts: 1, zh: `(a) 正確坐標 $(${a / 2}, ${b / 2})$`, en: `(a) Correct coordinates $(${a / 2}, ${b / 2})$` },
-          { code: "1A", pts: 1, zh: `(b) 正確寫出垂心為直角頂點 $O(0, 0)$`, en: `(b) State orthocentre is the right-angle vertex $O(0, 0)$` }
+          { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 為 $${seg}$ 的垂直平分線`, en: `Correct description: $\\Gamma$ is the perpendicular bisector of $${seg}$` }
+        ]
+      };
+    } else if (style === "2023") {
+      const pair = rng.pick([["A", "B"], ["H", "K"], ["U", "V"]]);
+      const seg = pair[0] + pair[1];
+      return {
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `已知 $${pair[0]}$ 及 $${pair[1]}$ 為直角坐標平面上的兩相異點。設 $P$ 為該直角坐標平面上的一動點使得 $P$ 與 $${pair[0]}$ 及 $${pair[1]}$ 等距。將 $P$ 的軌跡記為 $\\Gamma$。\n描述 $\\Gamma$ 與 $${seg}$ 之間的幾何關係。（1 分）`,
+        question_en: `It is given that $${pair[0]}$ and $${pair[1]}$ are two distinct points in a rectangular coordinate plane. Let $P$ be a moving point in the rectangular coordinate plane such that $P$ is equidistant from $${pair[0]}$ and $${pair[1]}$. Denote the locus of $P$ by $\\Gamma$.\nDescribe the geometric relationship between $\\Gamma$ and $${seg}$. (1 mark)`,
+        svg: "",
+        solution_zh: `$\\Gamma$ 為 $${seg}$ 的**垂直平分線**。`,
+        solution_en: `$\\Gamma$ is the **perpendicular bisector** of $${seg}$.`,
+        rubric: [
+          { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 為 $${seg}$ 的垂直平分線`, en: `Correct description: $\\Gamma$ is the perpendicular bisector of $${seg}$` }
         ]
       };
     } else {
-      const p = rng.int(3, 8);
-      const q = rng.int(5, 12);
-      const svg = `<svg viewBox='0 0 320 200' class='q-svg'>` +
-        `<polygon points='160,30 70,165 250,165' fill='#f0fdf4' stroke='#0f172a' stroke-width='2'/>` +
-        `<line x1='160' y1='30' x2='160' y2='165' stroke='#0369a1' stroke-width='1.5' stroke-dasharray='5,4'/>` +
-        `<polyline points='160,153 172,153 172,165' fill='none' stroke='#0369a1' stroke-width='1.2'/>` +
-        `<text x='160' y='22' text-anchor='middle' font-size='13.5' font-style='italic' font-weight='700' fill='#0f172a'>A(0, ${q})</text>` +
-        `<text x='56' y='182' text-anchor='middle' font-size='13.5' font-style='italic' font-weight='700' fill='#0f172a'>B(-${p}, 0)</text>` +
-        `<text x='262' y='182' text-anchor='middle' font-size='13.5' font-style='italic' font-weight='700' fill='#0f172a'>C(${p}, 0)</text>` +
-        `<text x='160' y='182' text-anchor='middle' font-size='13' font-style='italic' fill='#0369a1'>M(0,0)</text>` +
-        `</svg>`;
+      const a = rng.pick([2, 3, 4, 5]), b = rng.pick([2, 3, 5]);
+      const aUse = a === b ? a + 1 : a;
+      const c = rng.int(12, 36);
       return {
-        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 3, status: "generated",
-        question_zh: `圖中顯示等腰三角形 $\\triangle ABC$，其頂點為 $A(0, ${q})$、$B(-${p}, 0)$ 及 $C(${p}, 0)$，滿足 $AB = AC$，且 $M(0, 0)$ 為 $BC$ 的中點。\n(a) 寫出線段 $AM$ 與底邊 $BC$ 之間的幾何關係。（1 分）\n(b) 設 $I$、$G$、$O$ 及 $H$ 分別為 $\\triangle ABC$ 的內心、形心、外心及垂心。寫出這四點共同滿足的一項幾何關係，並指出它們位於哪一條直線上。（2 分）`,
-        question_en: `The figure shows an isosceles triangle $\\triangle ABC$ with vertices $A(0, ${q})$, $B(-${p}, 0)$, and $C(${p}, 0)$, where $AB = AC$ and $M(0, 0)$ is the mid-point of $BC$.\n(a) Describe the geometric relationship between $AM$ and base $BC$. (1 mark)\n(b) Let $I$, $G$, $O$, and $H$ be the incentre, centroid, circumcentre, and orthocentre of $\\triangle ABC$ respectively. Describe the geometric relationship shared by these four centres and state the line on which they lie. (2 marks)`,
-        svg,
-        solution_zh: `(a) $AM$ 是 $BC$ 的**垂直平分線**（即 $AM \\perp BC$ 且平分 $BC$，同時亦平分 $\\angle BAC$）。\n\n(b) $I$、$G$、$O$ 及 $H$ 四點**共線**（同在一條直線上），且全部位於等腰三角形的對稱軸——即 **$y$ 軸**（直線 $x = 0$ / 直線 $AM$）上。`,
-        solution_en: `(a) $AM$ is the **perpendicular bisector** of $BC$ ($AM \\perp BC$ and bisects $BC$).\n\n(b) The four centres $I$, $G$, $O$, and $H$ are **collinear**, and they all lie on the axis of symmetry of $\\triangle ABC$, i.e. the **$y$-axis** (the line $x = 0$ / line $AM$).`,
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `直線 $L$ 分別與正 $x$ 軸及正 $y$ 軸相交於點 $M$ 及點 $N$。設 $P$ 為直角坐標平面上的一動點使得 $MP = NP$。將 $P$ 的軌跡記為 $\\Gamma$。已知 $\\Gamma$ 的方程為 $${aUse}x - ${b}y - ${c} = 0$。\n描述 $\\Gamma$ 與 $MN$ 之間的幾何關係。（1 分）`,
+        question_en: `The straight line $L$ intersects the positive $x$-axis and the positive $y$-axis at the points $M$ and $N$ respectively. Let $P$ be a moving point in the rectangular coordinate plane such that $MP = NP$. Denote the locus of $P$ by $\\Gamma$. It is given that the equation of $\\Gamma$ is $${aUse}x - ${b}y - ${c} = 0$.\nDescribe the geometric relationship between $\\Gamma$ and $MN$. (1 mark)`,
+        svg: "",
+        solution_zh: `$\\Gamma$ 為線段 $MN$ 的**垂直平分線**。`,
+        solution_en: `$\\Gamma$ is the **perpendicular bisector** of $MN$.`,
         rubric: [
-          { code: "1A", pts: 1, zh: `(a) 正確指出 $AM$ 垂直平分 $BC$（或 $AM \\perp BC$）`, en: `(a) State $AM$ is the perpendicular bisector of $BC$` },
-          { code: "1A", pts: 1, zh: `(b) 正確寫出四心共線（位於同一條直線上）`, en: `(b) State that the four centres are collinear` },
-          { code: "1A", pts: 1, zh: `(b) 正確指出它們均位於 $y$ 軸（$x = 0$ / 對稱軸 $AM$）上`, en: `(b) State they all lie on the $y$-axis ($x = 0$ / line $AM$)` }
+          { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 為 $MN$ 的垂直平分線`, en: `Correct description: $\\Gamma$ is the perpendicular bisector of $MN$` }
         ]
       };
     }
   }
 
-  function genGeoRelV3(rng, qnum) {
-    // Circle, Point & Tangent Line Geometric Relationships ONLY (3 marks)
-    const h = rng.int(2, 8);
-    const k = rng.int(2, 8);
-    const r = rng.int(4, 7);
-    const caseType = rng.pick(["tangent", "secant", "external"]);
-    const dLine = caseType === "tangent" ? r : (caseType === "secant" ? r - 2 : r + 3);
-    const lineX = h + dLine;
-    const relZh = caseType === "tangent"
-      ? `直線 $L$ 與圓 $C$ **相切**（只有 $1$ 個交點），即 $L$ 為圓 $C$ 的**切線**`
-      : caseType === "secant"
-        ? `直線 $L$ 與圓 $C$ **相交於兩個相異點**`
-        : `直線 $L$ 與圓 $C$ **不相交**（沒有交點）`;
-    const relEn = caseType === "tangent"
-      ? `Line $L$ is **tangent** to circle $C$ (touches $C$ at exactly $1$ point)`
-      : caseType === "secant"
-        ? `Line $L$ **intersects** circle $C$ at **two distinct points**`
-        : `Line $L$ **does not intersect** circle $C$`;
+  function genGeoRelV1(rng, qnum) {
+    // Form 2: Parallel Line — refs: 2012 Q14(a)(i), 2020 Q14(b)(i) (1 mark)
+    const style = rng.pick(["2012", "2020"]);
+    if (style === "2012") {
+      const y1 = rng.pick([-5, -3, -1, 2, 4]);
+      const y2 = y1 - rng.pick([2, 4, 6]);
+      const xInt = rng.pick([-6, -4, -2, 3, 5, 6]);
+      return {
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `兩平行線 $L$ 及 $\\ell$ 的 $y$ 截距分別為 $${y1}$ 及 $${y2}$，且 $L$ 的 $x$ 截距為 $${xInt}$。$P$ 為直角坐標平面上的一動點使得由 $P$ 至 $L$ 的垂直距離等於由 $P$ 至 $\\ell$ 的垂直距離。將 $P$ 的軌跡記為 $\\Gamma$。\n描述 $\\Gamma$ 與 $L$ 之間的幾何關係。（1 分）`,
+        question_en: `The $y$-intercepts of two parallel lines $L$ and $\\ell$ are $${y1}$ and $${y2}$ respectively and the $x$-intercept of $L$ is $${xInt}$. $P$ is a moving point in the rectangular coordinate plane such that the perpendicular distance from $P$ to $L$ is equal to the perpendicular distance from $P$ to $\\ell$. Denote the locus of $P$ by $\\Gamma$.\nDescribe the geometric relationship between $\\Gamma$ and $L$. (1 mark)`,
+        svg: "",
+        solution_zh: `由於 $L$ 及 $\\ell$ 互相平行，與兩平行線保持相等垂直距離的軌跡 $\\Gamma$ 必**平行於 $L$**（$\\Gamma \\parallel L$）。`,
+        solution_en: `Since $L$ and $\\ell$ are parallel, the locus $\\Gamma$ equidistant from $L$ and $\\ell$ is **parallel to $L$** ($\\Gamma \\parallel L$).`,
+        rubric: [
+          { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 平行於 $L$`, en: `Correct description: $\\Gamma$ is parallel to $L$` }
+        ]
+      };
+    } else {
+      const bx = rng.int(12, 30);
+      const gx = rng.int(4, 10), gy = rng.pick([-15, -12, -9, 9, 12]);
+      return {
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `直線 $L$ 通過點 $B(${bx}, 0)$ 及點 $G(${gx}, ${gy})$。另一直線 $\\ell$ 平行於 $L$。設 $P$ 為直角坐標平面上的一動點使得由 $P$ 至 $L$ 的垂直距離等於由 $P$ 至 $\\ell$ 的垂直距離。將 $P$ 的軌跡記為 $\\Gamma$。\n描述 $\\Gamma$ 與 $L$ 之間的幾何關係。（1 分）`,
+        question_en: `The straight line $L$ passes through the points $B(${bx}, 0)$ and $G(${gx}, ${gy})$. Another straight line $\\ell$ is parallel to $L$. Let $P$ be a moving point in the rectangular coordinate plane such that the perpendicular distance from $P$ to $L$ is equal to the perpendicular distance from $P$ to $\\ell$. Denote the locus of $P$ by $\\Gamma$.\nDescribe the geometric relationship between $\\Gamma$ and $L$. (1 mark)`,
+        svg: "",
+        solution_zh: `$\\Gamma$ **平行於 $L$**（$\\Gamma \\parallel L$）。`,
+        solution_en: `$\\Gamma$ is **parallel to $L$** ($\\Gamma \\parallel L$).`,
+        rubric: [
+          { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 平行於 $L$`, en: `Correct description: $\\Gamma$ is parallel to $L$` }
+        ]
+      };
+    }
+  }
 
-    // Part (b): point P at (h, k + dp)
-    const pInside = rng.pick([true, false]);
-    const dp = pInside ? r - 1 : r + 2;
-    const pRelZh = pInside ? `點 $P$ 位於圓 $C$ **內部**` : `點 $P$ 位於圓 $C$ **外部**`;
-    const pRelEn = pInside ? `Point $P$ lies **inside** circle $C$` : `Point $P$ lies **outside** circle $C$`;
-
+  function genGeoRelV2(rng, qnum) {
+    // Form 3: Angle Bisector — ref: 2019 Q17(b)(i) (1 mark)
+    const pairs = [["H", "K"], ["A", "B"], ["D", "E"]];
+    const [p1, p2] = rng.pick(pairs);
+    const coords = [
+      [9, 12, 14], [6, 8, 12], [8, 15, 17], [5, 12, 14], [12, 9, 20], [10, 24, 26]
+    ];
+    const [hx, hy, kx] = rng.pick(coords);
     return {
-      id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 3, status: "generated",
-      question_zh: `已知圓 $C$ 的方程為 $(x - ${h})^2 + (y - ${k})^2 = ${r * r}$，圓心為 $G$。\n(a) 寫出鉛垂線 $L: x = ${lineX}$ 與圓 $C$ 之間的幾何位置關係，並簡述理由。（2 分）\n(b) 寫出點 $P(${h}, ${k + dp})$ 與圓 $C$ 之間的幾何位置關係。（1 分）`,
-      question_en: `The equation of circle $C$ is $(x - ${h})^2 + (y - ${k})^2 = ${r * r}$ with centre $G$.\n(a) Describe the geometric relationship between the vertical line $L: x = ${lineX}$ and circle $C$, giving a brief reason. (2 marks)\n(b) Describe the geometric position of point $P(${h}, ${k + dp})$ relative to circle $C$. (1 mark)`,
+      id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+      question_zh: `點 $${p1}$ 及點 $${p2}$ 的坐標分別為 $(${hx}, ${hy})$ 及 $(${kx}, 0)$。設 $P$ 為直角坐標平面上的一動點使得由 $P$ 至 $O${p1}$ 的垂直距離等於由 $P$ 至 $${p1}${p2}$ 的垂直距離，其中 $O$ 為原點。將 $P$ 的軌跡記為 $\\Gamma$。\n描述 $\\Gamma$ 與 $\\angle O${p1}${p2}$ 之間的幾何關係。（1 分）`,
+      question_en: `The coordinates of the points $${p1}$ and $${p2}$ are $(${hx}, ${hy})$ and $(${kx}, 0)$ respectively. Let $P$ be a moving point in the rectangular coordinate plane such that the perpendicular distance from $P$ to $O${p1}$ is equal to the perpendicular distance from $P$ to $${p1}${p2}$, where $O$ is the origin. Denote the locus of $P$ by $\\Gamma$.\nDescribe the geometric relationship between $\\Gamma$ and $\\angle O${p1}${p2}$. (1 mark)`,
       svg: "",
-      solution_zh: `由標準式可得圓心 $G = (${h}, ${k})$，半徑 $r = ${r}$。\n\n(a) 圓心 $G(${h}, ${k})$ 至鉛垂線 $x = ${lineX}$ 的垂直距離為 $|${lineX} - ${h}| = ${dLine}$。\n由於該距離${caseType === "tangent" ? "$= r$" : (caseType === "secant" ? "$< r$" : "$> r$")}（$${dLine} ${caseType === "tangent" ? "=" : (caseType === "secant" ? "<" : ">")} ${r}$），故${relZh}。\n\n(b) $GP = |(${k + dp}) - ${k}| = ${dp} ${pInside ? "<" : ">"} ${r} = r$，因此${pRelZh}。`,
-      solution_en: `From the standard form, centre $G = (${h}, ${k})$ and radius $r = ${r}$.\n\n(a) The perpendicular distance from $G(${h}, ${k})$ to $L: x = ${lineX}$ is $|${lineX} - ${h}| = ${dLine}$.\nSince $${dLine} ${caseType === "tangent" ? "=" : (caseType === "secant" ? "<" : ">")} ${r} = r$, ${relEn}.\n\n(b) Since $GP = ${dp} ${pInside ? "<" : ">"} ${r} = r$, ${pRelEn}.`,
+      solution_zh: `由於動點 $P$ 至角兩邊 $O${p1}$ 及 $${p1}${p2}$ 的垂直距離相等，因此 $\\Gamma$ 為 $\\angle O${p1}${p2}$ 的**角平分線**。`,
+      solution_en: `Since $P$ maintains equal perpendicular distances from the two arms $O${p1}$ and $${p1}${p2}$, $\\Gamma$ is the **angle bisector** of $\\angle O${p1}${p2}$.`,
       rubric: [
-        { code: "1M", pts: 1, zh: `(a) 指出圓心 $G(${h}, ${k})$、半徑 $r = ${r}$ 並比較圓心至 $L$ 之距離 $${dLine}$`, en: `(a) Compare distance $${dLine}$ from centre $G(${h},${k})$ with radius $r = ${r}$` },
-        { code: "1A", pts: 1, zh: `(a) 正確結論：${relZh}`, en: `(a) Correct relationship: ${relEn}` },
-        { code: "1A", pts: 1, zh: `(b) 正確結論：${pRelZh}`, en: `(b) Correct position: ${pRelEn}` }
+        { code: "1A", pts: 1, zh: `正確描述：$\\Gamma$ 為 $\\angle O${p1}${p2}$ 的角平分線`, en: `Correct description: $\\Gamma$ is the angle bisector of $\\angle O${p1}${p2}$` }
+      ]
+    };
+  }
+
+  function genGeoRelV3(rng, qnum) {
+    // Form 4: Collinear Points on Circle — refs: 2013 Q14(b)(ii)(1) (nearest) & 2017 Q13(c)(i) (farthest) (1 mark)
+    const style = rng.pick(["2017_farthest", "2013_nearest"]);
+    if (style === "2017_farthest") {
+      // Circle C with centre G(h,k) passing through E, external point F (strictly FG > r)
+      const h = rng.int(-4, 6), k = rng.int(-4, 6);
+      const scale = rng.pick([1, 2]);
+      const r = 5 * scale;
+      // E on circle at distance 5*scale
+      const ex = h - 4 * scale, ey = k + 3 * scale;
+      // F outside circle at distance 13*scale or (5*scale + 3) -> use (-5, 12) scaled by scale so FG = 13*scale > 5*scale
+      const fx = h - 5 * scale, fy = k + 12 * scale;
+      return {
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `點 $E$、點 $F$ 及點 $G$ 的坐標分別為 $(${ex}, ${ey})$、$(${fx}, ${fy})$ 及 $(${h}, ${k})$。圓 $C$ 通過 $E$ 且 $C$ 的圓心為 $G$。現知 $F$ 在 $C$ 以外。設 $H$ 為 $C$ 上的一動點。\n當 $H$ 最遠離 $F$ 時，描述 $F$、$G$ 與 $H$ 之間的幾何關係。（1 分）`,
+        question_en: `The coordinates of the points $E$, $F$ and $G$ are $(${ex}, ${ey})$, $(${fx}, ${fy})$ and $(${h}, ${k})$ respectively. The circle $C$ passes through $E$ and the centre of $C$ is $G$. It is found that $F$ lies outside $C$. Let $H$ be a moving point on $C$.\nWhen $H$ is farthest from $F$, describe the geometric relationship between $F$, $G$ and $H$. (1 mark)`,
+        svg: "",
+        solution_zh: `當圓 $C$ 上的動點 $H$ 最遠離圓外一點 $F$ 時，線段 $FH$ 必通過圓心 $G$，因此 **$F$、$G$ 與 $H$ 共線**（或 $G$ 位於線段 $FH$ 上）。`,
+        solution_en: `When $H$ on circle $C$ is farthest from the external point $F$, the segment $FH$ passes through the centre $G$; hence **$F$, $G$ and $H$ are collinear**.`,
+        rubric: [
+          { code: "1A", pts: 1, zh: `正確描述：$F$、$G$ 與 $H$ 共線（或 $G$ 位於線段 $FH$ 上）`, en: `Correct description: $F$, $G$ and $H$ are collinear` }
+        ]
+      };
+    } else {
+      // 2013 Q14(b)(ii)(1): Circle C with centre R, non-intersecting line L, P on L nearest to R, Q on C nearest to P
+      const h = rng.int(3, 9), k = rng.int(8, 16);
+      const r = rng.pick([6, 8, 10]);
+      const dist = r + rng.pick([5, 10, 15]); // strictly > r so L and C never intersect
+      // Line 4x + 3y + c = 0 with |4h + 3k + c|/5 = dist -> choose c = 5*dist - (4h + 3k)
+      const cLine = 5 * dist - (4 * h + 3 * k);
+      const cEq = circleGeneralLatex(h, k, r);
+      const lEq = `4x + 3y${fmtSignedTerm(cLine, "")} = 0`;
+      return {
+        id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+        question_zh: `圓 $C$ 的方程為 $${cEq}$。將 $C$ 的圓心記為 $R$。直線 $L$ 的方程為 $${lEq}$。現知 $C$ 與 $L$ 沒有相交。設 $P$ 為 $L$ 上的一點使得 $P$ 最接近 $R$，並設 $Q$ 為 $C$ 上的一動點。\n當 $Q$ 最接近 $P$ 時，描述 $P$、$Q$ 與 $R$ 之間的幾何關係。（1 分）`,
+        question_en: `The equation of the circle $C$ is $${cEq}$. Denote the centre of $C$ by $R$. The equation of the straight line $L$ is $${lEq}$. It is found that $C$ and $L$ do not intersect. Let $P$ be a point lying on $L$ such that $P$ is nearest to $R$, and let $Q$ be a moving point on $C$.\nWhen $Q$ is nearest to $P$, describe the geometric relationship between $P$, $Q$ and $R$. (1 mark)`,
+        svg: "",
+        solution_zh: `當圓 $C$ 上的動點 $Q$ 最接近圓外一點 $P$ 時，$Q$ 必位於線段 $PR$ 上，因此 **$P$、$Q$ 與 $R$ 共線**。`,
+        solution_en: `When $Q$ on circle $C$ is nearest to the external point $P$, $Q$ lies on the line segment $PR$; hence **$P$, $Q$ and $R$ are collinear**.`,
+        rubric: [
+          { code: "1A", pts: 1, zh: `正確描述：$P$、$Q$ 與 $R$ 共線（或 $Q$ 位於線段 $PR$ 上）`, en: `Correct description: $P$, $Q$ and $R$ are collinear` }
+        ]
+      };
+    }
+  }
+
+  function genGeoRelV4(rng, qnum) {
+    // Form 5: Perpendicular Segments — ref: 2022 Q12(b)(i) (greatest area of triangle GHP) (1 mark)
+    const h = rng.int(12, 40), k = rng.int(10, 35);
+    const r = rng.pick([15, 20, 25, 30]);
+    const dx = rng.pick([-12, -8, -6, 6, 8, 12]);
+    const dy = rng.pick([-9, -6, 6, 9]);
+    const hx = h + dx, hy = k + dy;
+    const cEq = circleGeneralLatex(h, k, r);
+    return {
+      id: `BRND-Q${qnum}`, section: "B", year: "模擬", qnum, topicId: "b_geo_relation", marks: 1, status: "generated",
+      question_zh: `圓 $C$ 的方程為 $${cEq}$。將 $C$ 的圓心記為 $G$。點 $H$ 的坐標為 $(${hx}, ${hy})$。設 $P$ 為 $C$ 上的一動點。\n當 $\\triangle GHP$ 的面積最大時，描述 $GH$ 與 $GP$ 之間的幾何關係。（1 分）`,
+      question_en: `The equation of the circle $C$ is $${cEq}$. Denote the centre of $C$ by $G$. The coordinates of the point $H$ are $(${hx}, ${hy})$. Let $P$ be a moving point on $C$.\nWhen the area of $\\triangle GHP$ is the greatest, describe the geometric relationship between $GH$ and $GP$. (1 mark)`,
+      svg: "",
+      solution_zh: `由於 $\\triangle GHP$ 的面積 $= \\dfrac{1}{2}(GH)(GP)\\sin\\angle HGP$，其中 $GH$ 及圓半徑 $GP$ 均為常數，故當 $\\angle HGP = 90^\\circ$ 時面積最大。\n因此，**$GH$ 垂直於 $GP$**（$GH \\perp GP$）。`,
+      solution_en: `Since the area of $\\triangle GHP$ is $\\dfrac{1}{2}(GH)(GP)\\sin\\angle HGP$, where both $GH$ and radius $GP$ are constants, the area is greatest when $\\angle HGP = 90^\\circ$.\nTherefore, **$GH$ is perpendicular to $GP$** ($GH \\perp GP$).`,
+      rubric: [
+        { code: "1A", pts: 1, zh: `正確描述：$GH$ 垂直於 $GP$（$GH \\perp GP$）`, en: `Correct description: $GH$ is perpendicular to $GP$` }
       ]
     };
   }
@@ -771,7 +748,7 @@
   const TOPIC_VARIANTS_B = {
     b_prob_comb: [genProbV0, genProbV1, genProbV2, genProbV3],
     b_trig_app: [genTrig2DV0, genTrig2DV1, genTrig2DV2, genTrig2DV3],
-    b_geo_relation: [genGeoRelV0, genGeoRelV1, genGeoRelV2, genGeoRelV3]
+    b_geo_relation: [genGeoRelV0, genGeoRelV1, genGeoRelV2, genGeoRelV3, genGeoRelV4]
   };
 
   const TOPIC_META_B = [
@@ -787,12 +764,12 @@
     },
     {
       id: "b_geo_relation",
-      zh: "只寫出幾何關係（軌跡 / 變換 / 圓與四心）",
-      en: "Geometric Relationship Descriptions Only"
+      zh: "只寫出幾何關係（垂直平分線 / 平行 / 角平分線 / 共線 / 垂直）",
+      en: "Geometric Relationships Only (Perp. Bisector / Parallel / Angle Bisector / Collinear / Perp.)"
     }
   ];
 
-  // Focused Section B Paper: 5 questions (Q15–Q19, 20 marks) strictly covering the 3 requested pillars!
+  // Focused Section B Paper: 6 questions (Q15–Q20, 19 marks) — 2 Prob (4+4) + 2 GeoRel (1+1) + 2 2D Trig (4+5)
   function generateAlgorithmicPaperB(paperCode) {
     const code = (paperCode && paperCode.trim()) ? paperCode.trim().toUpperCase() : randomPaperCode();
     const rng = createRng(code);
@@ -804,11 +781,12 @@
     const qs = [
       probFns[0](rng, 15),   // 4 marks
       probFns[1](rng, 16),   // 4 marks
-      geoFns[0](rng, 17),    // 3 marks
-      trig4Fns[0](rng, 18),  // 4 marks
-      trig5Fns[0](rng, 19)   // 5 marks
+      geoFns[0](rng, 17),    // 1 mark (distinct DSE geometric relationship form #1)
+      geoFns[1](rng, 18),    // 1 mark (distinct DSE geometric relationship form #2)
+      trig4Fns[0](rng, 19),  // 4 marks (2D Sine/Cosine)
+      trig5Fns[0](rng, 20)   // 5 marks (2D Sine/Cosine)
     ];
-    const totalMarks = qs.reduce((s, q) => s + q.marks, 0); // 4+4+3+4+5 = 20 marks
+    const totalMarks = qs.reduce((s, q) => s + q.marks, 0); // 4+4+1+1+4+5 = 19 marks
     return { code, section: "B", mode: "algo", totalMarks, questions: qs };
   }
 
